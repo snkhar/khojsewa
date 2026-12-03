@@ -1,0 +1,18 @@
+export const theme = {
+  bg: "#f3efe7",
+  card: "#fffdf8",
+  ink: "#1c1915",
+  muted: "#5c564e",
+  line: "#e4ddd0",
+  brand: "#1f8a7b",
+  brandInk: "#f4fffc",
+  accent: "#d7a15a",
+  accentInk: "#1c1408",
+  danger: "#9f2d2d",
+  ok: "#1f6b45",
+  heart: "#e11d48",
+  radius: 18,
+  pad: 16,
+  gap: 10,
+  touch: 44,
+};

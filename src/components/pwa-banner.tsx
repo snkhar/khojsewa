@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { useI18n } from "@/components/providers";
-import type { PwaConfig } from "@/server/pwa";
+import { bannerDecision, type PwaConfig } from "@/server/pwa";
 
 type InstallEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type Platform = "ios" | "android" | "desktop";
@@ -27,6 +27,8 @@ export function PwaBanner({ config }: { config: PwaConfig }) {
   const [platform, setPlatform] = useState<Platform | null>(null);
   const [deferred, setDeferred] = useState<InstallEvent | null>(null);
   const [ready, setReady] = useState(false);
+  const [installed, setInstalled] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
   const [entered, setEntered] = useState(false);
 
   useEffect(() => {
@@ -54,6 +56,7 @@ export function PwaBanner({ config }: { config: PwaConfig }) {
     };
     const onInstalled = () => {
       localStorage.setItem("ks_pwa_installed", "1");
+      setInstalled(true);
       setReady(false);
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
@@ -65,15 +68,23 @@ export function PwaBanner({ config }: { config: PwaConfig }) {
   }, [config.enabled, config.showBanner]);
 
   useEffect(() => {
-    if (!config.enabled || !config.showBanner || installedNow()) {
+    if (!config.enabled || !config.showBanner) {
       setReady(false);
       return;
     }
+    if (installedNow()) {
+      setInstalled(true);
+      setReady(false);
+      return;
+    }
+    setInstalled(false);
     const hiddenUntil = Number(localStorage.getItem("ks_pwa_hide_until") || 0);
     if (hiddenUntil > Date.now()) {
+      setDismissed(true);
       setReady(false);
       return;
     }
+    setDismissed(false);
     const kind = platformOf();
     setPlatform(kind);
     const allowed = (kind === "ios" && config.ios) || (kind === "android" && config.android) || (kind === "desktop" && config.desktop);
@@ -85,10 +96,21 @@ export function PwaBanner({ config }: { config: PwaConfig }) {
     return () => window.clearTimeout(timer);
   }, [config]);
 
-  const onThisPage = config.scope === "site" || pathname === "/";
-  const nativeInstall = Boolean(deferred) && ((platform === "android" && config.android) || (platform === "desktop" && config.desktop));
-  const iosGuide = platform === "ios" && config.ios;
-  const show = config.enabled && config.showBanner && ready && onThisPage && (nativeInstall || iosGuide);
+  const decision = bannerDecision({
+    enabled: config.enabled,
+    showBanner: config.showBanner,
+    android: config.android,
+    ios: config.ios,
+    desktop: config.desktop,
+    scope: config.scope,
+    path: pathname || "/",
+    platform: platform ?? "other",
+    installed,
+    dismissed,
+    hasInstallEvent: Boolean(deferred),
+    ready,
+  });
+  const show = decision !== "hidden";
 
   useEffect(() => {
     if (!show) {
@@ -113,6 +135,7 @@ export function PwaBanner({ config }: { config: PwaConfig }) {
   function dismiss() {
     const days = config.remindDays <= 0 ? 365 * 5 : config.remindDays;
     localStorage.setItem("ks_pwa_hide_until", String(Date.now() + days * 86400000));
+    setDismissed(true);
     setReady(false);
   }
 
@@ -139,7 +162,7 @@ export function PwaBanner({ config }: { config: PwaConfig }) {
             <p className="line-clamp-2 text-sm text-muted">{config.description}</p>
           </div>
         </div>
-        {platform === "ios" && <p className="mt-3 text-sm text-muted">{t("pwa.iosSteps")}</p>}
+        {decision === "ios-guide" && <p className="mt-3 text-sm text-muted">{t("pwa.iosSteps")}</p>}
         <div className="mt-3 flex gap-2">
           <button type="button" className="rounded-full bg-button px-4 py-2 text-sm font-semibold text-button-text" onClick={() => void install()}>{config.installText}</button>
           <button type="button" className="rounded-full border border-line px-4 py-2 text-sm" onClick={dismiss}>{config.dismissText}</button>

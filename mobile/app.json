@@ -1,16 +1,39 @@
 {
   "expo": {
     "name": "KhojSewa",
+    "description": "Find Properties, Businesses & Local Services in Nepal.",
     "slug": "khojsewa",
     "scheme": "khojsewa",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
+    "androidStatusBar": {
+      "barStyle": "dark-content",
+      "backgroundColor": "#f3efe7",
+      "translucent": false
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.khojsewa.app",
+      "buildNumber": "1",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
+      "package": "com.khojsewa.app",
+      "versionCode": 1,
+      "softwareKeyboardLayoutMode": "resize",
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.READ_CONTACTS",
+        "android.permission.READ_SMS"
+      ],
       "intentFilters": [
         {
           "action": "VIEW",
@@ -20,23 +43,35 @@
         }
       ],
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#1f8a7b",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
-      "predictiveBackGestureEnabled": false
+      }
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
       "expo-secure-store",
-      ["expo-image-picker", { "photosPermission": "सम्पत्तिको तस्बिर छान्न फोटो प्रयोग गर्न दिनुहोस्।" }],
-      ["expo-notifications", { "color": "#0f5c56" }]
-    ],
-    "extra": {
-      "apiUrl": "http://10.0.2.2:3000"
-    }
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "KhojSewa uses your photos so you can attach a listing image. सम्पत्तिको तस्बिर छान्न फोटो प्रयोग गर्न दिनुहोस्।",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#f3efe7",
+          "image": "./assets/splash-icon.png",
+          "resizeMode": "contain",
+          "imageWidth": 200
+        }
+      ],
+      ["expo-notifications", { "color": "#1f8a7b" }]
+    ]
   }
 }

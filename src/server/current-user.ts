@@ -1,5 +1,6 @@
 import { cache } from "react";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
+import { chooseLocale } from "@/lib/locale-choice";
 import { prisma } from "@/lib/prisma";
 import { verifyToken } from "@/lib/auth-token";
 import { toSessionUser } from "@/server/access";
@@ -29,8 +30,13 @@ export async function getLocale() {
   const settings = await getAllSettings();
   const enabled = (settings.enabled_locales || "ne,en").split(",").map((item) => item.trim()).filter(Boolean);
   const fallback = enabled.includes(settings.default_locale) ? settings.default_locale : enabled[0] || "ne";
-  const cookie = jar.get("locale")?.value;
-  return cookie && enabled.includes(cookie) ? cookie : fallback;
+  let requested: string | null = null;
+  try {
+    requested = (await headers()).get("x-khojsewa-locale");
+  } catch {
+    requested = null;
+  }
+  return chooseLocale(jar.get("locale")?.value, requested, enabled, fallback);
 }
 
 export async function getMessages(locale: string) {

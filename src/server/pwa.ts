@@ -88,6 +88,30 @@ export function readPwa(raw: string | undefined) {
   }
 }
 
+export type BannerMode = "hidden" | "ios-guide" | "native";
+
+export function bannerDecision(input: {
+  enabled: boolean;
+  showBanner: boolean;
+  android: boolean;
+  ios: boolean;
+  desktop: boolean;
+  scope: "home" | "site";
+  path: string;
+  platform: "ios" | "android" | "desktop" | "other";
+  installed: boolean;
+  dismissed: boolean;
+  hasInstallEvent: boolean;
+  ready: boolean;
+}): BannerMode {
+  if (!input.ready || !input.enabled || !input.showBanner || input.installed || input.dismissed) return "hidden";
+  if (input.scope === "home" && input.path !== "/") return "hidden";
+  if (input.platform === "ios") return input.ios ? "ios-guide" : "hidden";
+  if (input.platform === "android") return input.android && input.hasInstallEvent ? "native" : "hidden";
+  if (input.platform === "desktop") return input.desktop && input.hasInstallEvent ? "native" : "hidden";
+  return "hidden";
+}
+
 export function publicPwa(config: PwaConfig) {
   return {
     ...config,
