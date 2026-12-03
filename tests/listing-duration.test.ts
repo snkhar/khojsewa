@@ -52,8 +52,13 @@ describe("listing duration and renewal", () => {
       expect(current?.status).toBe(row.status);
       expect(current?.expiresAt?.toISOString() ?? null).toBe(row.expiresAt?.toISOString() ?? null);
     }
+    const fixtureTitles = ["Seven day house ", "Thirty day house ", "Ninety day house ", "Hidden expired ", "Renewal approval ", "Warn soon ", "Bad duration "];
     await prisma.property.updateMany({
-      where: { title: { contains: String(stamp) }, status: "APPROVED", deletedAt: null },
+      where: {
+        status: "APPROVED",
+        deletedAt: null,
+        OR: [{ title: { contains: String(stamp) } }, ...fixtureTitles.map((title) => ({ title: { startsWith: title } }))],
+      },
       data: { status: "EXPIRED", isFeatured: false, expiresAt: new Date(Date.now() - 86_400_000) },
     });
   });
