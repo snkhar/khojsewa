@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { CharHint } from "@/components/field-hints";
 import { useI18n } from "@/components/providers";
 import { apiSend } from "@/components/api";
 
@@ -143,7 +144,8 @@ export function InquiryBox({ propertyId }: { propertyId: string }) {
         }
       }}
     >
-      <textarea required minLength={5} value={message} onChange={(event) => setMessage(event.target.value)} placeholder={t("property.inquiryPh")} className="min-h-24 rounded-2xl border border-line bg-bg px-3 py-2" />
+      <textarea required minLength={5} maxLength={2000} value={message} onChange={(event) => setMessage(event.target.value)} placeholder={t("property.inquiryPh")} className="min-h-24 rounded-2xl border border-line bg-bg px-3 py-2" />
+      <CharHint min={5} max={2000} />
       {error && <p className="text-sm text-danger">{error}</p>}
       <button className="justify-self-start rounded-full bg-brand px-4 py-2 text-sm text-on-brand" type="submit">{t("cta.inquire")}</button>
     </form>
@@ -171,7 +173,8 @@ export function ReportBox({ targetType, targetId }: { targetType: string; target
         }
       }}
     >
-      <textarea required minLength={5} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={t("property.reportPh")} className="min-h-20 rounded-2xl border border-line bg-bg px-3 py-2" />
+      <textarea required minLength={5} maxLength={160} value={reason} onChange={(event) => setReason(event.target.value)} placeholder={t("property.reportPh")} className="min-h-20 rounded-2xl border border-line bg-bg px-3 py-2" />
+      <CharHint min={5} max={160} />
       {error && <p className="text-sm text-danger">{error}</p>}
       <button className="justify-self-start rounded-full border border-line px-4 py-2 text-sm" type="submit">{t("cta.report")}</button>
     </form>

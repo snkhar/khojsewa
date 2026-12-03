@@ -1,12 +1,13 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { WebsiteBuilder } from "@/components/website-builder";
 import { HeroSliderEditor } from "@/components/hero-slider-editor";
 import { CardLayoutEditor } from "@/components/card-layout-editor";
-import { defaultCardLayout, defaultLayout, FONTS, layoutCss, type FooterColumn, type FooterLink, type HistoryEntry, type HomeSection, type LayoutConfig, type NavItem, type SectionType, type TypeMobile } from "@/lib/builder-config";
+import { defaultCardLayout, defaultLayout, FONTS, TILE_STYLES, type FooterColumn, type FooterLink, type HistoryEntry, type HomeSection, type LayoutConfig, type NavItem, type SectionType, type TileStyle, type TypeMobile } from "@/lib/builder-config";
 import type { CardProperty } from "@/lib/types";
+import { ImageSizeHint } from "@/components/field-hints";
 import { useI18n } from "@/components/providers";
 
 type MediaItem = { url: string; category: string; description: string; used: boolean };
@@ -23,30 +24,63 @@ const MODULES: [ModuleId, string, string][] = [
   ["publish", "Publish", "प्रकाशन"],
 ];
 
-const SECTION_TYPES: [SectionType, string, string][] = [
-  ["hero", "Hero slider", "हिरो स्लाइडर"],
-  ["categories", "Property categories", "सम्पत्तिको श्रेणी"],
-  ["rent", "Newly listed for rent", "भाडाका नयाँ सम्पत्ति"],
-  ["sale", "Newly listed for sale", "बिक्रीका नयाँ सम्पत्ति"],
-  ["locations", "Browse by location", "स्थानअनुसार"],
-  ["why", "Why KhojSewa", "KhojSewa किन"],
-  ["custom", "Custom", "आफ्नै"],
+const SECTION_GROUPS: { en: string; ne: string; items: [SectionType, string, string][] }[] = [
+  { en: "Homepage", ne: "गृहपृष्ठ", items: [
+    ["hero", "Hero slider", "हिरो स्लाइडर"],
+    ["categories", "Property categories", "सम्पत्तिको श्रेणी"],
+    ["locations", "Browse by location", "स्थानअनुसार"],
+    ["why", "Why KhojSewa", "KhojSewa किन"],
+  ] },
+  { en: "Properties", ne: "सम्पत्ति", items: [
+    ["rent", "Newly listed for rent", "भाडाका नयाँ सम्पत्ति"],
+    ["sale", "Newly listed for sale", "बिक्रीका नयाँ सम्पत्ति"],
+    ["featured", "Featured properties", "विशेष सम्पत्ति"],
+    ["latest", "Recently added", "भर्खरै थपिएका"],
+    ["sponsoredProperties", "Sponsored properties", "प्रायोजित सम्पत्ति"],
+  ] },
+  { en: "Business and offers", ne: "व्यवसाय र अफर", items: [
+    ["businesses", "Businesses", "व्यवसाय"],
+    ["offers", "Offers", "अफर"],
+    ["openings", "New openings", "नयाँ व्यवसाय सुरु"],
+    ["relocated", "Recently relocated", "भर्खरै स्थानान्तरण"],
+    ["sponsoredBusinesses", "Sponsored businesses", "प्रायोजित व्यवसाय"],
+  ] },
+  { en: "Platform", ne: "प्लेटफर्म", items: [
+    ["promote", "Promote a business", "व्यवसाय प्रवर्द्धन"],
+    ["video", "Request a video", "भिडियो अनुरोध"],
+    ["custom", "Custom", "आफ्नै"],
+  ] },
 ];
+const PROPERTY_CARD_TYPES = new Set<SectionType>(["rent", "sale", "featured", "latest", "sponsoredProperties"]);
+const SECTION_PRESETS: Partial<Record<SectionType, Pick<HomeSection, "headingEn" | "headingNe" | "subEn" | "subNe" | "buttonEn" | "buttonNe" | "href">>> = {
+  featured: { headingEn: "Featured properties", headingNe: "विशेष सम्पत्ति", subEn: "", subNe: "", buttonEn: "View all", buttonNe: "सबै हेर्नुहोस्", href: "/properties" },
+  latest: { headingEn: "Recently added", headingNe: "भर्खरै थपिएका", subEn: "", subNe: "", buttonEn: "View all", buttonNe: "सबै हेर्नुहोस्", href: "/properties" },
+  businesses: { headingEn: "Discover local businesses", headingNe: "स्थानीय व्यवसाय चिन्नुहोस्", subEn: "", subNe: "", buttonEn: "View all", buttonNe: "सबै हेर्नुहोस्", href: "/businesses" },
+  offers: { headingEn: "Latest offers and promotions", headingNe: "नयाँ अफर र प्रवर्द्धन", subEn: "", subNe: "", buttonEn: "View all", buttonNe: "सबै हेर्नुहोस्", href: "/offers" },
+  openings: { headingEn: "New business openings", headingNe: "नयाँ व्यवसाय सुरु", subEn: "", subNe: "", buttonEn: "View all", buttonNe: "सबै हेर्नुहोस्", href: "/offers?type=NEW_OPENING" },
+  relocated: { headingEn: "Recently relocated", headingNe: "भर्खरै स्थानान्तरण", subEn: "", subNe: "", buttonEn: "View all", buttonNe: "सबै हेर्नुहोस्", href: "/offers?type=RELOCATION" },
+  sponsoredProperties: { headingEn: "Sponsored properties", headingNe: "प्रायोजित सम्पत्ति", subEn: "", subNe: "", buttonEn: "View all", buttonNe: "सबै हेर्नुहोस्", href: "/properties" },
+  sponsoredBusinesses: { headingEn: "Sponsored businesses", headingNe: "प्रायोजित व्यवसाय", subEn: "", subNe: "", buttonEn: "View all", buttonNe: "सबै हेर्नुहोस्", href: "/businesses" },
+  promote: { headingEn: "Promote your business", headingNe: "आफ्नो व्यवसाय प्रवर्द्धन गर्नुहोस्", subEn: "", subNe: "", buttonEn: "Promote", buttonNe: "प्रवर्द्धन", href: "/promote-business" },
+  video: { headingEn: "Request a promotional video", headingNe: "प्रवर्द्धनात्मक भिडियो माग्नुहोस्", subEn: "", subNe: "", buttonEn: "Request a video", buttonNe: "भिडियो माग्नुहोस्", href: "/request-video" },
+  custom: { headingEn: "Custom section", headingNe: "आफ्नै खण्ड", subEn: "", subNe: "", buttonEn: "", buttonNe: "", href: "/" },
+};
 
 function uid(prefix: string) {
   return `${prefix}-${Date.now().toString(36)}`.slice(0, 40);
 }
 
 function blankSection(type: SectionType = "custom"): HomeSection {
-  const preset = defaultLayout().sections.find((section) => section.type === type);
+  const found = defaultLayout().sections.find((section) => section.type === type);
+  const preset = found || SECTION_PRESETS[type];
   return {
     id: uid("sec"),
     type,
     visible: true,
     desktop: true,
     mobile: true,
-    headingEn: preset?.headingEn || (type === "custom" ? "Custom section" : type),
-    headingNe: preset?.headingNe || (type === "custom" ? "आफ्नै खण्ड" : type),
+    headingEn: preset?.headingEn || type,
+    headingNe: preset?.headingNe || type,
     subEn: preset?.subEn || "",
     subNe: preset?.subNe || "",
     buttonEn: preset?.buttonEn || "",
@@ -58,7 +92,38 @@ function blankSection(type: SectionType = "custom"): HomeSection {
     descriptionNe: "",
     spacing: "normal",
     width: "contained",
+    tileStyle: found?.tileStyle || "photo",
+    cards: PROPERTY_CARD_TYPES.has(type) ? defaultCardLayout() : undefined,
   };
+}
+
+function TileStylePicker({ value, onChange, label }: { value: TileStyle; onChange: (value: TileStyle) => void; label: (en: string, np: string) => string }) {
+  const copy: Record<TileStyle, [string, string]> = {
+    photo: ["Photo cards", "फोटो कार्ड"],
+    name: ["Name only", "नाम मात्र"],
+    tile: ["Color tiles", "रङ टाइल"],
+    row: ["Photo rows", "फोटो पङ्क्ति"],
+  };
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm font-medium">{label("Section design", "खण्डको डिजाइन")}</p>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {TILE_STYLES.map((style) => (
+          <button key={style} type="button" onClick={() => onChange(style)} className={`grid gap-2 rounded-2xl border p-2 text-left ${value === style ? "border-brand" : "border-line"}`}>
+            <StyleSketch style={style} />
+            <span className="text-xs font-medium">{label(copy[style][0], copy[style][1])}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function StyleSketch({ style }: { style: TileStyle }) {
+  if (style === "name") return <span className="flex h-16 items-center gap-1"><span className="rounded-full border border-line px-2 py-1 text-[10px]">A</span><span className="rounded-full border border-line px-2 py-1 text-[10px]">B</span></span>;
+  if (style === "tile") return <span className="grid h-16 grid-cols-2 gap-1"><span className="rounded-lg bg-[#0f766e]" /><span className="rounded-lg bg-[#1d4ed8]" /></span>;
+  if (style === "row") return <span className="grid h-16 content-center gap-1"><span className="flex items-center gap-1 rounded-lg border border-line px-1 py-1"><span className="h-5 w-5 rounded bg-[#0f766e]" /><span className="h-1.5 flex-1 rounded bg-chip" /></span><span className="flex items-center gap-1 rounded-lg border border-line px-1 py-1"><span className="h-5 w-5 rounded bg-[#1d4ed8]" /><span className="h-1.5 flex-1 rounded bg-chip" /></span></span>;
+  return <span className="grid h-16 grid-cols-2 gap-1"><span className="rounded-lg bg-gradient-to-t from-[#07111f] to-[#14b8a6]" /><span className="rounded-lg bg-gradient-to-t from-[#07111f] to-[#38bdf8]" /></span>;
 }
 
 export function BuilderShell({
@@ -68,7 +133,6 @@ export function BuilderShell({
   draft,
   history,
   hasPrevious,
-  heroImage,
   favicon,
   samples = { rent: [], sale: [] },
 }: {
@@ -192,7 +256,7 @@ export function BuilderShell({
           </button>
         ))}
       </nav>
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_480px]">
       <div className="min-w-0">
         <div className={module === "theme" ? "" : "hidden"}>
           <WebsiteBuilder initial={initial} media={library.map((item) => item.url)} />
@@ -224,7 +288,7 @@ export function BuilderShell({
           {message && <p className="text-sm text-muted">{message}</p>}
         </div>
       </div>
-      <Preview layout={layout} device={device} setDevice={setDevice} heroImage={heroImage} label={label} text={text} />
+      <Preview layout={layout} device={device} setDevice={setDevice} />
       </div>
     </div>
   );
@@ -321,7 +385,7 @@ function HeaderEditor({ layout, library, favicon, onFavicon, onUploaded, onChang
         <p className="text-sm font-medium">{label("Browser icon (favicon)", "ब्राउजर आइकन (फेविकॉन)")}</p>
         <p className="mt-1 text-xs text-muted">{label("This is the small icon on the browser tab. A square PNG or JPG works best, and it saves immediately.", "यो ब्राउजर ट्याबको सानो आइकन हो। वर्गाकार PNG वा JPG ठीक रहन्छ, र यो तुरुन्त सुरक्षित हुन्छ।")}</p>
         <div className="mt-2">
-          <ImagePick images={library} value={favicon} allowClear label={label} onUploaded={onUploaded} onChange={saveFavicon} />
+          <ImagePick images={library} value={favicon} size="64×64" allowClear label={label} onUploaded={onUploaded} onChange={saveFavicon} />
         </div>
       </div>
       <div className="grid gap-3 md:grid-cols-3">
@@ -351,7 +415,7 @@ function HeaderEditor({ layout, library, favicon, onFavicon, onUploaded, onChang
       <p className="text-sm font-medium">{label("Header logo", "हेडर लोगो")}</p>
         <p className="mt-1 text-xs text-muted">{label("Upload a logo or choose one from the library. The letter mark stays until a logo is selected.", "लोगो अपलोड गर्नुहोस् वा पुस्तकालयबाट छान्नुहोस्। लोगो नछानेसम्म अक्षर चिन्ह रहन्छ।")}</p>
         <div className="mt-2">
-          <ImagePick images={library} value={header.logo} allowClear label={label} onUploaded={onUploaded} onChange={(url) => set({ ...header, logo: url })} />
+          <ImagePick images={library} value={header.logo} size="320×72" allowClear label={label} onUploaded={onUploaded} onChange={(url) => set({ ...header, logo: url })} />
         </div>
       </div>
       <div className="grid gap-3">
@@ -402,7 +466,7 @@ function FooterEditor({ layout, library, onUploaded, onChange, label }: { layout
         <Field title={label("Muted color", "मधुरो रङ")}><input className={input} value={footer.muted} onChange={(event) => set({ ...footer, muted: event.target.value })} /></Field>
       </div>
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={footer.showLogo} onChange={(event) => set({ ...footer, showLogo: event.target.checked })} />{label("Show footer logo", "फुटर लोगो देखाउनुहोस्")}</label>
-      <ImagePick images={library} value={footer.logo} allowClear label={label} onUploaded={onUploaded} onChange={(url) => set({ ...footer, logo: url, showLogo: url ? true : footer.showLogo })} />
+      <ImagePick images={library} value={footer.logo} size="320×72" allowClear label={label} onUploaded={onUploaded} onChange={(url) => set({ ...footer, logo: url, showLogo: url ? true : footer.showLogo })} />
       {footer.columns.map((column) => (
         <div key={column.id} className="grid gap-2 rounded-2xl border border-line p-3">
           <div className="grid gap-2 md:grid-cols-2">
@@ -448,6 +512,7 @@ function SectionEditor({
 }) {
   const sections = layout.sections;
   const current = sections.find((section) => section.id === sectionId) || sections[0];
+  const [addType, setAddType] = useState<SectionType>("businesses");
   function setSections(next: HomeSection[]) {
     onChange({ ...layout, sections: next });
   }
@@ -460,7 +525,16 @@ function SectionEditor({
       <div className="ks-card p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-xl font-semibold">{label("Homepage sections", "गृहपृष्ठ खण्डहरू")}</h2>
-          <button type="button" className="rounded-full border border-line px-3 py-1.5 text-sm" onClick={() => { const created = blankSection(); setSections([...sections, created]); setSectionId(created.id); }}>{label("Add section", "खण्ड थप्नुहोस्")}</button>
+          <div className="flex flex-wrap items-center gap-2">
+            <select className={`${input} w-auto`} value={addType} onChange={(event) => setAddType(event.target.value as SectionType)} aria-label={label("Section to add", "थप्ने खण्ड")}>
+              {SECTION_GROUPS.map((group) => (
+                <optgroup key={group.en} label={label(group.en, group.ne)}>
+                  {group.items.map(([type, en, ne]) => <option key={type} value={type}>{label(en, ne)}</option>)}
+                </optgroup>
+              ))}
+            </select>
+            <button type="button" className="rounded-full border border-line px-3 py-1.5 text-sm" onClick={() => { const created = blankSection(addType); setSections([...sections, created]); setSectionId(created.id); }}>{label("Add section", "खण्ड थप्नुहोस्")}</button>
+          </div>
         </div>
         <div className="grid gap-2">
           {sections.map((section, index) => (
@@ -495,8 +569,12 @@ function SectionEditor({
       {current && (
         <div className="ks-card grid gap-3 p-5">
           <Field title={label("Section type", "खण्ड प्रकार")}>
-            <select className={input} value={current.type} onChange={(event) => { const type = event.target.value as SectionType; update({ type, cards: type === "rent" || type === "sale" ? current.cards || defaultCardLayout() : undefined }); }}>
-              {SECTION_TYPES.map(([type, en, ne]) => <option key={type} value={type}>{label(en, ne)}</option>)}
+            <select className={input} value={current.type} onChange={(event) => applyType(event.target.value as SectionType)}>
+              {SECTION_GROUPS.map((group) => (
+                <optgroup key={group.en} label={label(group.en, group.ne)}>
+                  {group.items.map(([type, en, ne]) => <option key={type} value={type}>{label(en, ne)}</option>)}
+                </optgroup>
+              ))}
             </select>
           </Field>
           <div className="grid gap-3 md:grid-cols-2">
@@ -517,8 +595,11 @@ function SectionEditor({
             <label className="flex items-center gap-2"><input type="checkbox" checked={current.desktop} onChange={(event) => update({ desktop: event.target.checked })} />{label("Desktop", "डेस्कटप")}</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={current.mobile} onChange={(event) => update({ mobile: event.target.checked })} />{label("Mobile", "मोबाइल")}</label>
           </div>
-          <ImagePick images={library} value={current.image} allowClear label={label} onUploaded={onUploaded} onChange={(url) => update({ image: url })} />
-          {(current.type === "rent" || current.type === "sale") && (
+          {(current.type === "locations" || current.type === "categories") && (
+            <TileStylePicker value={current.tileStyle} onChange={(tileStyle) => update({ tileStyle })} label={label} />
+          )}
+          <ImagePick images={library} value={current.image} size="1200×800" allowClear label={label} onUploaded={onUploaded} onChange={(url) => update({ image: url })} />
+          {PROPERTY_CARD_TYPES.has(current.type) && (
             <CardLayoutEditor cards={current.cards || defaultCardLayout()} samples={current.type === "sale" ? samples.sale : samples.rent} locale={locale} onChange={(cards) => update({ cards })} label={label} />
           )}
           <p className="text-xs text-muted">{label("Listing, offer, and sponsored sections keep loading live database records.", "सूची, अफर र प्रायोजित खण्डहरू डाटाबेसबाट नै लोड हुन्छन्।")}</p>
@@ -526,6 +607,24 @@ function SectionEditor({
       )}
     </section>
   );
+
+  function applyType(type: SectionType) {
+    if (!current) return;
+    const next = blankSection(type);
+    const previous = blankSection(current.type);
+    const keep = (value: string, oldValue: string, fresh: string) => value === oldValue || !value ? fresh : value;
+    update({
+      type,
+      headingEn: keep(current.headingEn, previous.headingEn, next.headingEn),
+      headingNe: keep(current.headingNe, previous.headingNe, next.headingNe),
+      subEn: keep(current.subEn, previous.subEn, next.subEn),
+      subNe: keep(current.subNe, previous.subNe, next.subNe),
+      buttonEn: keep(current.buttonEn, previous.buttonEn, next.buttonEn),
+      buttonNe: keep(current.buttonNe, previous.buttonNe, next.buttonNe),
+      href: keep(current.href, previous.href, next.href),
+      cards: PROPERTY_CARD_TYPES.has(type) ? current.cards || defaultCardLayout() : undefined,
+    });
+  }
 
   function updateVisible(section: HomeSection) {
     setSections(sections.map((entry) => entry.id === section.id ? { ...entry, visible: !entry.visible } : entry));
@@ -614,7 +713,10 @@ function MediaEditor({
           </div>
         </div>
       )}
-      <label className="justify-self-start rounded-full bg-brand px-4 py-2 text-sm text-on-brand">{label("Upload image", "तस्बिर अपलोड")}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) upload(file); }} /></label>
+      <div className="grid justify-items-start gap-1">
+        <label className="rounded-full bg-brand px-4 py-2 text-sm text-on-brand">{label("Upload image", "तस्बिर अपलोड")}<input type="file" accept="image/*" className="hidden" onChange={(event) => { const file = event.target.files?.[0]; if (file) upload(file); }} /></label>
+        <ImageSizeHint size="1200×800" />
+      </div>
       {note && <p className="text-sm text-muted">{note}</p>}
     </section>
   );
@@ -637,39 +739,63 @@ function PublishPanel({ log, previous, dirty, label, onRestore }: { log: History
   );
 }
 
-function Preview({ layout, device, setDevice, heroImage, label, text }: { layout: LayoutConfig; device: "desktop" | "tablet" | "mobile"; setDevice: (value: "desktop" | "tablet" | "mobile") => void; heroImage: string; label: (en: string, np: string) => string; text: (en: string, np: string) => string }) {
-  const header = layout.header;
-  const heroSlide = layout.heroSlider.enabled ? layout.heroSlider.slides.find((item) => item.visible && item.image) : undefined;
-  const frame = device === "mobile" ? "max-w-[220px]" : device === "tablet" ? "max-w-[260px]" : "w-full";
+function Preview({ layout, device, setDevice }: { layout: LayoutConfig; device: "desktop" | "tablet" | "mobile"; setDevice: (value: "desktop" | "tablet" | "mobile") => void }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const pane = useRef<HTMLDivElement>(null);
+  const [pageHeight, setPageHeight] = useState(2200);
+  const [scale, setScale] = useState(0.34);
+  const width = device === "mobile" ? 390 : device === "tablet" ? 834 : 1280;
+
+  useEffect(() => {
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === "khojsewa-preview-height" && Number(event.data.height) > 400) setPageHeight(Number(event.data.height));
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  useEffect(() => {
+    const box = pane.current;
+    if (!box) return;
+    const measure = () => setScale(Math.max(0.2, box.clientWidth / width));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(box);
+    return () => observer.disconnect();
+  }, [width]);
+
+  useEffect(() => {
+    frame.current?.contentWindow?.postMessage({ type: "khojsewa-layout", layout }, window.location.origin);
+  }, [layout]);
+
   return (
-    <aside className="min-w-0 lg:sticky lg:top-4">
-      <div className="mb-2 flex gap-1">
-        {(["desktop", "tablet", "mobile"] as const).map((item) => (
-          <button key={item} type="button" onClick={() => setDevice(item)} className={`rounded-full px-3 py-1 text-xs ${device === item ? "bg-chip font-medium" : "text-muted"}`}>{item}</button>
-        ))}
-      </div>
-      <div className={`max-h-[560px] overflow-auto rounded-3xl border border-line bg-bg ${frame}`}>
-        <style dangerouslySetInnerHTML={{ __html: layoutCss(layout) }} />
-        <div className="flex items-center gap-2 overflow-hidden border-b border-white/10 px-3" style={{ minHeight: Math.min(header.height, 56), background: header.transparent ? `color-mix(in srgb, ${header.background || "var(--bg)"} ${header.opacity}%, transparent)` : header.background || "var(--bg)" }}>
-          {header.logo ? <img src={header.logo} alt="" className="h-4 w-auto" /> : <span className="rounded-md bg-brand" style={{ width: 16, height: 16 }} />}
-          {header.items.filter((item) => item.visible).slice(0, 4).map((item) => <span key={item.id} className="truncate text-[10px] text-muted">{text(item.labelEn, item.labelNe)}</span>)}
-        </div>
-        <div className="grid gap-2 bg-cover bg-center p-3" style={{ backgroundImage: `url(${heroSlide?.image || heroImage})` }}>
-          <p className="whitespace-pre-line text-sm font-semibold leading-snug text-white">{heroSlide ? text(heroSlide.headingEn, heroSlide.headingNe) : label("Find Your Place.", "आफ्नो ठाउँ भेट्नुहोस्।")}</p>
-        </div>
-        <div className="grid gap-2 p-3">
-          {layout.sections.filter((section) => section.visible).map((section) => (
-            <div key={section.id} className="rounded-xl border border-line px-2 py-1.5" style={{ background: section.bg || undefined }}>
-              <p className="truncate text-xs">{text(section.headingEn, section.headingNe) || section.type}</p>
-            </div>
+    <aside className="min-w-0">
+      <div className="lg:fixed lg:bottom-4 lg:right-6 lg:top-24 lg:z-30 lg:flex lg:w-[460px] lg:flex-col">
+        <div className="mb-2 flex gap-1">
+          {(["desktop", "tablet", "mobile"] as const).map((item) => (
+            <button key={item} type="button" onClick={() => setDevice(item)} className={`rounded-full px-3 py-1 text-xs ${device === item ? "bg-chip font-medium" : "text-muted"}`}>{item}</button>
           ))}
+        </div>
+        <div ref={pane} className="min-h-[520px] overflow-auto rounded-3xl border border-line bg-bg lg:min-h-0 lg:flex-1">
+          <div className="relative" style={{ width: width * scale, height: pageHeight * scale }}>
+            <iframe
+              ref={frame}
+              title="Live website preview"
+              src="/builder-preview?embed=1"
+              className="absolute left-0 top-0 border-0 bg-bg"
+              style={{ width, height: pageHeight, transform: `scale(${scale})`, transformOrigin: "top left" }}
+              suppressHydrationWarning
+              onLoad={() => frame.current?.contentWindow?.postMessage({ type: "khojsewa-layout", layout }, window.location.origin)}
+            />
+          </div>
         </div>
       </div>
     </aside>
   );
 }
 
-function ImagePick({ images, value, onChange, onUploaded, label, allowClear = false }: { images: MediaItem[]; value: string; onChange: (url: string) => void; onUploaded: (url: string) => void; label: (en: string, np: string) => string; allowClear?: boolean }) {
+function ImagePick({ images, value, onChange, onUploaded, label, allowClear = false, size }: { images: MediaItem[]; value: string; onChange: (url: string) => void; onUploaded: (url: string) => void; label: (en: string, np: string) => string; allowClear?: boolean; size?: string }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function upload(file: File) {
@@ -702,6 +828,7 @@ function ImagePick({ images, value, onChange, onUploaded, label, allowClear = fa
         {busy ? label("Uploading…", "अपलोड हुँदैछ…") : label("Upload image", "तस्बिर अपलोड")}
         <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) upload(file); }} />
       </label>
+      {size ? <ImageSizeHint size={size} /> : null}
       {error && <p className="text-xs text-muted">{error}</p>}
     </div>
   );

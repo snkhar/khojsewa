@@ -2,12 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getI18n } from "@/server/current-user";
 import { formatPlatformDate, listingExpirationBoard } from "@/server/listing-term";
-import { ExpirationSettingsForm, ExtendListingForm } from "@/components/expiration-admin";
+import { ExpirationSettingsForm, ExtendListingForm, UnlockQueue } from "@/components/expiration-admin";
+import { listUnlockRequests } from "@/server/listing-unlock";
 
 export default async function ListingExpirationPage() {
   const { user, t, locale } = await getI18n();
   if (!user?.permissions.includes("properties.review")) redirect("/admin");
-  const board = await listingExpirationBoard();
+  const [board, requests] = await Promise.all([listingExpirationBoard(), listUnlockRequests()]);
   const canSave = user.permissions.includes("settings.manage");
   const date = (value: Date | null) => formatPlatformDate(value, locale, board.terms.timezone);
   return (
@@ -17,6 +18,7 @@ export default async function ListingExpirationPage() {
         <h1 className="text-3xl font-semibold">{t("admin.expiration")}</h1>
       </div>
       <ExpirationSettingsForm {...board.terms} canSave={canSave} />
+      <UnlockQueue rows={requests.map((row) => ({ id: row.id, days: row.days, amount: Number(row.amount), currency: row.currency, status: row.status, name: row.user.name, email: row.user.email }))} />
       <section className="grid gap-4 lg:grid-cols-3">
         <ListingColumn title={t("admin.activeListings")} rows={board.active} date={date} extend />
         <ListingColumn title={t("admin.expiringSoon")} rows={board.expiring} date={date} extend />

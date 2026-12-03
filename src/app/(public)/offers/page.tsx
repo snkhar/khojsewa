@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getI18n } from "@/server/current-user";
 import { listPosts } from "@/server/posts";
 import { lowValueQuery, publicMetadata, publishedSeo } from "@/server/seo";
@@ -26,11 +27,11 @@ export default async function OffersPage({ searchParams }: { searchParams: Promi
     <div className="mx-auto max-w-7xl px-4 py-8">
       <h1 className="text-3xl font-semibold">{t("page.offers")}</h1>
       <div className="mt-4 flex flex-wrap gap-2">
-        <a className="rounded-full bg-chip px-3 py-1 text-sm" href="/offers">{t("common.all")}</a>
-        {types.map((item) => <a key={item} className={`rounded-full px-3 py-1 text-sm ${params.type === item ? "bg-brand text-on-brand" : "bg-chip"}`} href={`/offers?type=${item}`}>{t(`type.${item}`)}</a>)}
+        <Link className="rounded-full bg-chip px-3 py-1 text-sm" href="/offers">{t("common.all")}</Link>
+        {types.map((item) => <Link key={item} className={`rounded-full px-3 py-1 text-sm ${params.type === item ? "bg-brand text-on-brand" : "bg-chip"}`} href={`/offers?type=${item}`}>{t(`type.${item}`)}</Link>)}
       </div>
       <div className="mt-4"><ListingFilters path="/offers" cities={cities} categories={[]} values={params} showPrice={false} /></div>
-      <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {result.items.map((item) => <PostCard key={item.id} item={item} locale={locale} sponsored={t("card.sponsored")} typeLabel={t(`type.${item.type}`)} />)}
       </div>
       {!result.items.length && <div className="mt-6"><EmptyNote text={t("empty.offers")} /></div>}

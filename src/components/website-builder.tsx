@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ImageSizeHint } from "@/components/field-hints";
 import { useI18n } from "@/components/providers";
 import { APPEARANCE_DEFAULTS, PRESETS, THEME_COLORS, heroConfig, heroOverlay, type ThemePreset } from "@/lib/theme";
 
@@ -167,14 +168,17 @@ export function WebsiteBuilder({ initial, media, embedded = false }: { initial: 
               </label>
             ))}
           </div>
-          <label className="mt-4 inline-flex cursor-pointer rounded-full border border-line px-4 py-2 text-sm">
-            {label("Upload background", "पृष्ठभूमि अपलोड")}
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => {
-              const file = event.target.files?.[0];
-              if (file) upload(file);
-              event.target.value = "";
-            }} />
-          </label>
+          <div className="mt-4 grid justify-items-start gap-1">
+            <label className="inline-flex cursor-pointer rounded-full border border-line px-4 py-2 text-sm">
+              {label("Upload background", "पृष्ठभूमि अपलोड")}
+              <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" onChange={(event) => {
+                const file = event.target.files?.[0];
+                if (file) upload(file);
+                event.target.value = "";
+              }} />
+            </label>
+            <ImageSizeHint size="1600×700" />
+          </div>
           <p className="mt-4 text-sm font-medium">{label("Media library", "मिडिया पुस्तकालय")}</p>
           <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
             {library.map((url) => (

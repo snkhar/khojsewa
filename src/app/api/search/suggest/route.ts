@@ -2,6 +2,7 @@ import { fail, ok } from "@/lib/http";
 import { prisma } from "@/lib/prisma";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIp } from "@/lib/sanitize";
+import { listedLocationIds } from "@/server/catalog";
 import { livePropertyWhere } from "@/server/listing-term";
 import { AppError } from "@/lib/errors";
 
@@ -11,9 +12,13 @@ export async function GET(request: Request) {
     const q = new URL(request.url).searchParams.get("q")?.trim().slice(0, 80) || "";
     if (q.length < 2) return ok({ locations: [], categories: [], titles: [] });
     const live = await livePropertyWhere();
+    const selected = await listedLocationIds();
     const [locations, categories, titles] = await Promise.all([
       prisma.location.findMany({
-        where: { OR: [{ name: { contains: q } }, { nameNe: { contains: q } }] },
+        where: {
+          OR: [{ name: { contains: q } }, { nameNe: { contains: q } }],
+          ...(selected ? { id: { in: selected.length ? selected : ["none"] } } : {}),
+        },
         select: { id: true, name: true, nameNe: true, type: true },
         orderBy: { name: "asc" },
         take: 6,

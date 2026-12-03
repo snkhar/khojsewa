@@ -4,6 +4,7 @@ import { getI18n } from "@/server/current-user";
 import { listReports } from "@/server/reports";
 import { prisma } from "@/lib/prisma";
 import { ReportButtons } from "@/components/admin-widgets";
+import { BulkCheck, BulkScope } from "@/components/bulk-actions";
 import { StatusBadge } from "@/components/cards";
 import { formatDate } from "@/lib/format";
 import type { ReportStatus } from "@prisma/client";
@@ -31,10 +32,15 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </Link>
         ))}
       </div>
+      <BulkScope
+        kind="report"
+        ids={items.map((item) => item.id)}
+        actions={statuses.filter((item) => item !== "OPEN").map((item) => ({ id: item, label: t(`status.${item}`) }))}
+      >
       <div className="mt-4 grid gap-3">
         {items.map((item) => (
           <article key={item.id} className="rounded-3xl border border-line bg-surface p-4 text-sm">
-            <div className="flex items-center justify-between gap-2"><p className="font-medium">{item.targetType} · {item.reason}</p><StatusBadge status={item.status} label={t(`status.${item.status}`)} /></div>
+            <div className="flex items-center justify-between gap-2"><BulkCheck id={item.id} /><p className="min-w-0 flex-1 font-medium">{item.targetType} · {item.reason}</p><StatusBadge status={item.status} label={t(`status.${item.status}`)} /></div>
             <p className="text-muted">{item.reporter.name} · {formatDate(item.createdAt, locale, settings.timezone)}</p>
             {item.details && <p className="mt-1">{item.details}</p>}
             {item.targetType === "PROPERTY" && <Link className="mt-1 inline-block text-brand" href={`/admin/properties/${item.targetId}`}>{t("common.view")}</Link>}
@@ -43,6 +49,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         ))}
         {!items.length && <p className="text-sm text-muted">{t("empty.results")}</p>}
       </div>
+      </BulkScope>
     </div>
   );
 }

@@ -8,6 +8,7 @@ import { requireUser } from "@/server/access";
 import { audit } from "@/server/audit";
 import { notify } from "@/server/notify";
 import { listingTerms, pastDue } from "@/server/listing-term";
+import { siteUrl } from "@/lib/site-url";
 
 const PAGE = 20;
 const OPEN: InquiryStatus[] = ["NEW", "IN_PROGRESS", "RESPONDED"];
@@ -174,7 +175,7 @@ function inquiryNotice(type: string, name: string, property: { title: string; sl
       user_name: name,
       owner_name: name,
       property_title: property.title,
-      property_url: `${(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "")}/property/${property.slug}`,
+      property_url: `${siteUrl()}/property/${property.slug}`,
       inquiry_reference: reference,
       message_preview: preview.slice(0, 160),
     },

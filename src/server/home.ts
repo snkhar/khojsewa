@@ -1,8 +1,8 @@
 import { listProperties } from "@/server/properties";
-import { getBusiness } from "@/server/businesses";
-import { getPost } from "@/server/posts";
+import { getBusiness, listBusinesses } from "@/server/businesses";
+import { getPost, listPosts } from "@/server/posts";
 import { getProperty } from "@/server/properties";
-import { listPropertyCategories } from "@/server/catalog";
+import { listedLocationIds, listPropertyCategories } from "@/server/catalog";
 import { listSponsorships } from "@/server/sponsored";
 import { prisma } from "@/lib/prisma";
 import { expireIfDue } from "@/server/expire";
@@ -36,11 +36,17 @@ export async function getHomeData() {
   await expireIfDue();
   const published = { pageSize: 6, sort: "published" as const };
   const live = await livePropertyWhere();
-  const [recent, rent, sale, categories, grouped, counted, photos] = await Promise.all([
+  const [recent, rent, sale, featured, categories, businesses, offers, openings, relocated, sponsored, grouped, counted, photos] = await Promise.all([
     listProperties(published),
     listProperties({ ...published, listingType: "RENT" }),
     listProperties({ ...published, listingType: "SALE" }),
+    listProperties({ ...published, featured: true, sort: "featured" }),
     listPropertyCategories(),
+    listBusinesses({ pageSize: 6 }),
+    listPosts({ pageSize: 6 }),
+    listPosts({ pageSize: 6, type: "NEW_OPENING" }),
+    listPosts({ pageSize: 6, type: "RELOCATION" }),
+    sponsoredCards("HOMEPAGE_LISTINGS"),
     prisma.property.groupBy({
       by: ["cityId"],
       where: { ...live, cityId: { not: null } },
@@ -67,7 +73,8 @@ export async function getHomeData() {
     if (!categoryImage.has(row.categoryId)) categoryImage.set(row.categoryId, url);
     if (row.cityId && !cityImage.has(row.cityId)) cityImage.set(row.cityId, url);
   }
-  const ids = grouped.map((row) => row.cityId).filter((id): id is string => Boolean(id));
+  const selected = await listedLocationIds();
+  const ids = grouped.map((row) => row.cityId).filter((id): id is string => Boolean(id)).filter((id) => !selected || selected.includes(id));
   const cities = ids.length ? await prisma.location.findMany({ where: { id: { in: ids } } }) : [];
   const places = grouped
     .map((row) => {
@@ -82,6 +89,14 @@ export async function getHomeData() {
     recent: recent.items,
     rent: rent.items,
     sale: sale.items,
+    featured: featured.items,
+    latest: recent.items,
+    businesses: businesses.items,
+    offers: offers.items,
+    openings: openings.items,
+    relocated: relocated.items,
+    sponsoredProperties: sponsored.flatMap((card) => card.kind === "property" ? [card.item] : []),
+    sponsoredBusinesses: sponsored.flatMap((card) => card.kind === "business" ? [card.item] : []),
     categories: categories.map((category) => ({
       id: category.id,
       slug: category.slug,

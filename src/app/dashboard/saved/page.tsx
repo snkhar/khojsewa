@@ -13,7 +13,7 @@ export default async function SavedPage({ searchParams }: { searchParams: Promis
     <div>
       <h1 className="text-3xl font-semibold">{t("dash.saved")}</h1>
       <p className="mt-1 text-sm text-muted">{t("dash.savedSub")}</p>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+      <div className="mt-4 grid grid-cols-2 gap-3">
         {result.items.map((item) => {
           const past = item.expiresAt != null && new Date(item.expiresAt).getTime() <= Date.now();
           const expired = item.status === "EXPIRED" || (item.status === "APPROVED" && past);

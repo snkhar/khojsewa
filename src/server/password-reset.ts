@@ -6,13 +6,14 @@ import { rateLimit } from "@/lib/rate-limit";
 import { notify } from "@/server/notify";
 import { readEmailConfig } from "@/server/notify-store";
 import { sendEmail } from "@/server/notify-delivery";
+import { siteUrl } from "@/lib/site-url";
 
 function hashToken(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
 function siteOrigin() {
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  return siteUrl();
 }
 
 export async function requestPasswordReset(email: string) {

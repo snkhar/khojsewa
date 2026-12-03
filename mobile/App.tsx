@@ -335,7 +335,7 @@ function PropertyForm() {
       ))}</View>
       <View style={styles.row}>
         <Pressable style={[styles.chip, listingType === "RENT" && styles.chipOn]} onPress={() => setListingType("RENT")}><Text style={listingType === "RENT" ? styles.chipTextOn : styles.chipText}>{copy.rent}</Text></Pressable>
-        <Pressable style={[styles.chip, listingType === "SALE" && styles.chipOn]} onPress={() => setListingType("SALE")}><Text style={listingType === "SALE" ? styles.chipTextOn : styles.chipText}>{copy.buy}</Text></Pressable>
+        <Pressable style={[styles.chip, listingType === "SALE" && styles.chipOn]} onPress={() => setListingType("SALE")}><Text style={listingType === "SALE" ? styles.chipTextOn : styles.chipText}>{copy.sale}</Text></Pressable>
       </View>
       <Field value={price} onChange={setPrice} placeholder={copy.price} keyboard="numeric" />
       <Field value={description} onChange={setDescription} placeholder={copy.description} multiline />
@@ -345,6 +345,7 @@ function PropertyForm() {
         const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], quality: 0.7 });
         if (!result.canceled) setPhoto(result.assets[0]?.uri || null);
       }}><Text>{photo ? copy.photoPicked : copy.pickPhoto}</Text></Pressable>
+      <Text style={styles.muted}>{copy.photoSize}</Text>
       {photo ? <Image source={{ uri: photo }} style={styles.preview} /> : null}
       {message ? <Note kind={good ? "ok" : "error"}>{message}</Note> : null}
       <Pressable style={styles.button} disabled={pending} onPress={() => void submit()}><Text style={styles.buttonText}>{pending ? copy.sending : copy.submitReview}</Text></Pressable>
@@ -541,7 +542,7 @@ function Saved({ user, base, onNeedLogin, onOpen, onFavorite }: { user: User | n
             title={item.title}
             price={priceLabel(item, locale, copy.month)}
             place={[item.areaName, city].filter(Boolean).join(", ")}
-            meta={item.listingType === "RENT" ? copy.rent : copy.buy}
+            meta={item.listingType === "RENT" ? copy.rent : copy.sale}
             cover={mediaUrl(item.coverUrl, base)}
             sponsored={item.isSponsored ? copy.sponsored : ""}
             saved
@@ -623,7 +624,7 @@ function Profile({ user, settings, onChange, onRoute, onLocale }: { user: User |
         {mode === "register" && <Field value={name} onChange={setName} placeholder={copy.fullName} />}
         <Field value={email} onChange={setEmail} placeholder={copy.email} keyboard="email-address" />
         {mode === "register" && <Field value={phone} onChange={setPhone} placeholder={copy.phone} keyboard="phone-pad" />}
-        <Field value={password} onChange={setPassword} placeholder={copy.password} secure />
+        <Field value={password} onChange={setPassword} placeholder={copy.password} secure locale={locale} />
         {mode === "register" ? <Muted>{copy.passwordHint}</Muted> : null}
         {message ? <Note kind="error">{message}</Note> : null}
         <Btn label={pending ? copy.sending : mode === "login" ? copy.loginAction : copy.registerAction} disabled={pending} onPress={() => void submit()} />

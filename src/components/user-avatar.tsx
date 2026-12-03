@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ImageSizeHint } from "@/components/field-hints";
 import { useI18n } from "@/components/providers";
 import { apiSend } from "@/components/api";
 import { initials } from "@/lib/format";
@@ -71,6 +72,7 @@ export function AvatarEditor({ name, avatarUrl }: { name: string; avatarUrl?: st
           )}
         </div>
         <p className="mt-1 text-xs text-muted">{t("account.photoHint")}</p>
+        <ImageSizeHint size="400×400" />
         {error && <p className="mt-1 text-xs text-danger">{error}</p>}
       </div>
     </div>

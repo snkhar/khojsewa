@@ -5,8 +5,10 @@ import { audit } from "@/server/audit";
 import { saveEmailConfig, saveSmsConfig, savePrefs, readEmailConfig, readSmsConfig } from "@/server/notify-store";
 import { sendEmail, sendSms, DeliveryError, emailDocument } from "@/server/notify-delivery";
 import { getAllSettings } from "@/server/settings";
+import { prisma } from "@/lib/prisma";
 import { recordDirectAttempt, retryJob, processDueJobs } from "@/server/notify-jobs";
 import { saveTemplateDraft, restoreTemplate, previewTemplate, type TemplateDraft } from "@/server/notify-templates";
+import { siteUrl } from "@/lib/site-url";
 
 export async function POST(request: Request) {
   try {
@@ -26,6 +28,14 @@ export async function POST(request: Request) {
     if (action === "preview-template") return ok(previewTemplate(templateOf(body)));
     if (action === "test-email") return ok(await testEmail(actor.id, body));
     if (action === "test-sms") return ok(await testSms(actor.id, body));
+    if (action === "purge-logs") {
+      const cutoff = new Date(Date.now() - 90 * 24 * 60 * 60 * 1000);
+      const removed = await prisma.notificationDeliveryLog.deleteMany({
+        where: { createdAt: { lt: cutoff }, status: { in: ["ACCEPTED", "DELIVERED", "FAILED", "CANCELLED"] } },
+      });
+      await audit(actor.id, "notify.purge_logs", "notification_delivery_log", "old", { count: removed.count });
+      return ok({ count: removed.count });
+    }
     if (action === "retry") {
       const id = typeof body.id === "string" ? body.id : "";
       const job = await retryJob(id);
@@ -57,7 +67,7 @@ async function testEmail(actorId: string, body: Record<string, unknown>) {
   const config = await readEmailConfig();
   const settings = await getAllSettings();
   const brand = /^#[0-9a-fA-F]{6}$/.test(settings.theme_primary || "") ? settings.theme_primary : "#1f8a7b";
-  const site = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const site = siteUrl();
   const text = "This is a KhojSewa SMTP test. The mail server accepted this message.";
   try {
     const sent = await sendEmail(config, {

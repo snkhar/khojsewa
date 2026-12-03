@@ -185,10 +185,10 @@ function HeroSearch({ cities, categories, label }: { cities: City[]; categories:
   const [price, setPrice] = useState("");
   const choices = categories.filter((item) => !item.defaultType || item.defaultType === (tab === "rent" ? "RENT" : "SALE"));
   const prices = tab === "rent" ? RENT_PRICES : BUY_PRICES;
-  const field = "h-12 w-full rounded-xl border-0 bg-transparent px-2 text-sm text-[#10211f] outline-none";
+  const field = "ks-search-select h-12 w-full rounded-xl border border-white/15 bg-[rgb(255_255_255/0.06)] px-2 text-sm text-white outline-none";
   return (
     <form
-      className="mt-4 w-full max-w-3xl rounded-2xl bg-white p-2 text-[#10211f] shadow-[0_18px_50px_rgba(0,0,0,.28)] sm:mt-6"
+      className="mt-4 w-full max-w-3xl rounded-[1.35rem] border border-white/20 bg-[rgb(255_255_255/0.08)] p-2 text-white shadow-[0_22px_50px_rgba(0,0,0,.22)] ring-1 ring-inset ring-white/10 backdrop-blur-xl sm:mt-6"
       onSubmit={(event) => {
         event.preventDefault();
         const params = new URLSearchParams();
@@ -202,7 +202,7 @@ function HeroSearch({ cities, categories, label }: { cities: City[]; categories:
     >
       <div className="mb-2 flex gap-1 px-1">
         {(["rent", "buy"] as const).map((value) => (
-          <button key={value} type="button" aria-pressed={tab === value} className={`rounded-xl px-4 py-2 text-sm font-medium ${tab === value ? "bg-[#10211f] text-white" : "text-[#10211f]"}`} onClick={() => { setTab(value); setCategory(""); setPrice(""); }}>
+          <button key={value} type="button" aria-pressed={tab === value} className={`rounded-xl px-4 py-2 text-sm font-medium ${tab === value ? "bg-white text-[#10211f] shadow-sm" : "text-white/80 hover:bg-white/10"}`} onClick={() => { setTab(value); setCategory(""); setPrice(""); }}>
             {value === "rent" ? (locale === "en" ? "Rent" : "भाडा") : (locale === "en" ? "Buy" : "किन्न")}
           </button>
         ))}

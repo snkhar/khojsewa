@@ -104,13 +104,35 @@ footer a:hover { color: var(--link); }
   transform: translateY(-3px);
   border-color: color-mix(in srgb, var(--brand) 45%, var(--line));
 }
+.ks-offer-type {
+  background: #14b8a6;
+  color: #04221c;
+}
+.ks-property-card .ks-card-body { padding: var(--ks-card-pad, 1rem); }
+@media (max-width: 767px) {
+  .ks-property-card { border-radius: 1rem; }
+  .ks-property-card .ks-card-body { padding: 0.55rem 0.6rem 0.65rem; gap: 0.2rem; }
+  .ks-property-card .ks-card-title { font-size: 0.78rem; line-height: 1.25; min-height: 2.5em; }
+  .ks-property-card .ks-card-price { font-size: 0.78rem; }
+  .ks-property-card .ks-card-save button { height: 1.75rem; width: 1.75rem; }
+  .ks-property-card .ks-card-save svg { height: 0.9rem; width: 0.9rem; }
+}
 .ks-sub { color: var(--muted); }
 .ks-rise { animation: ks-rise 0.7s ease both; }
 @keyframes ks-rise {
   from { opacity: 0; transform: translateY(12px); }
   to { opacity: 1; transform: none; }
 }
-.ks-hero-search select option { color: #10211f; background: #fff; }
+.ks-hero-search select,
+select.ks-search-select {
+  color-scheme: light;
+  background-color: rgb(255 255 255 / 0.06);
+}
+.ks-hero-search select option,
+select.ks-search-select option {
+  color: #10211f;
+  background: #fff;
+}
 .ks-home .ks-kicker {
   width: 2.25rem;
   height: 2px;

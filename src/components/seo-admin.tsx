@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/components/providers";
 import { apiSend } from "@/components/api";
+import { ImageUrlField } from "@/components/image-url-field";
 import type { SeoConfig } from "@/server/seo";
 
 const field = "w-full rounded-2xl border border-line bg-bg px-3 py-2 text-sm";
@@ -49,7 +50,11 @@ export function SeoEditor({ config, pageKey }: { config: SeoConfig; pageKey?: st
       </div>
       <p className="text-xs text-muted">{t("admin.seoDraftNote")}</p>
       <div className="grid gap-3 md:grid-cols-2">
-        {(["titleEn", "titleNe", "descriptionEn", "descriptionNe", "titleSuffix", "ogTitleEn", "ogTitleNe", "ogDescriptionEn", "ogDescriptionNe", "shareImage", "canonicalDomain", "orgName", "orgLogo", "orgUrl", "orgPhone", "orgEmail", "propertyTitleEn", "propertyTitleNe", "propertyDescriptionEn", "propertyDescriptionNe", "verification", "searchConsoleProperty", "altFallbackEn", "altFallbackNe"] as const).map(text)}
+        {(["titleEn", "titleNe", "descriptionEn", "descriptionNe", "titleSuffix", "ogTitleEn", "ogTitleNe", "ogDescriptionEn", "ogDescriptionNe"] as const).map(text)}
+        <ImageUrlField label="shareImage" size="1200×630" value={draft.shareImage} onChange={(url) => setDraft({ ...draft, shareImage: url })} />
+        {(["canonicalDomain", "orgName"] as const).map(text)}
+        <ImageUrlField label="orgLogo" size="512×512" value={draft.orgLogo} onChange={(url) => setDraft({ ...draft, orgLogo: url })} />
+        {(["orgUrl", "orgPhone", "orgEmail", "propertyTitleEn", "propertyTitleNe", "propertyDescriptionEn", "propertyDescriptionNe", "verification", "searchConsoleProperty", "altFallbackEn", "altFallbackNe"] as const).map(text)}
       </div>
       <div className="grid gap-2 sm:grid-cols-2">
         {(["indexHome", "indexListings", "indexProperties", "indexCategories", "indexLocations", "indexBusinesses", "indexOffers", "noindexFilters", "noindexPrivate", "schemaOrganization", "schemaWebsite", "schemaBreadcrumb", "schemaListing"] as const).map((key) => (
@@ -68,11 +73,12 @@ export function SeoEditor({ config, pageKey }: { config: SeoConfig; pageKey?: st
             <p className="text-muted">{page.descriptionEn || draft.descriptionEn}</p>
             <p className="mt-1 text-xs text-muted">{t("admin.seoLengthHint")}</p>
           </div>
-          {(["titleEn", "titleNe", "descriptionEn", "descriptionNe", "canonical", "ogTitleEn", "ogTitleNe", "ogDescriptionEn", "ogDescriptionNe", "image"] as const).map((key) => (
+          {(["titleEn", "titleNe", "descriptionEn", "descriptionNe", "canonical", "ogTitleEn", "ogTitleNe", "ogDescriptionEn", "ogDescriptionNe"] as const).map((key) => (
             <label key={key} className="grid gap-1 text-sm">{key}
               <input className={field} value={page[key]} onChange={(event) => setDraft({ ...draft, pages: { ...draft.pages, [pageKey]: { ...page, [key]: event.target.value } } })} />
             </label>
           ))}
+          <ImageUrlField label="image" size="1200×630" value={page.image} onChange={(url) => setDraft({ ...draft, pages: { ...draft.pages, [pageKey]: { ...page, image: url } } })} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={page.noindex} onChange={(event) => setDraft({ ...draft, pages: { ...draft.pages, [pageKey]: { ...page, noindex: event.target.checked } } })} />noindex</label>
         </div>
       )}

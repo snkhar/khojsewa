@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { apiSend } from "@/components/api";
+import { ImageUrlField } from "@/components/image-url-field";
 import { useI18n } from "@/components/providers";
 import type { PwaConfig } from "@/server/pwa";
 
@@ -47,8 +48,8 @@ export function PwaSettingsForm({ initial }: { initial: PwaConfig }) {
         <label className="grid gap-1 text-sm">{t("admin.pwaInstall")}<input className={input} value={config.installText} maxLength={32} onChange={(event) => set("installText", event.target.value)} /></label>
         <label className="grid gap-1 text-sm">{t("admin.pwaDismiss")}<input className={input} value={config.dismissText} maxLength={32} onChange={(event) => set("dismissText", event.target.value)} /></label>
       </div>
-      <label className="grid gap-1 text-sm">{t("admin.pwaIcon")}<input className={input} value={config.icon} placeholder="/brand/logo.png" onChange={(event) => set("icon", event.target.value)} /></label>
-      <label className="grid gap-1 text-sm">{t("admin.pwaBackground")}<input className={input} value={config.background} placeholder="/uploads/banner.jpg" onChange={(event) => set("background", event.target.value)} /></label>
+      <ImageUrlField label={t("admin.pwaIcon")} size="512×512" value={config.icon} placeholder="/brand/logo.png" onChange={(url) => set("icon", url)} />
+      <ImageUrlField label={t("admin.pwaBackground")} size="1200×400" value={config.background} placeholder="/uploads/banner.jpg" onChange={(url) => set("background", url)} />
       <p className="text-xs text-muted">{t("admin.pwaMediaHint")}</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="grid gap-1 text-sm">{t("admin.pwaDelay")}<input className={input} type="number" min={0} max={60} value={config.delaySeconds} onChange={(event) => set("delaySeconds", Number(event.target.value))} /></label>

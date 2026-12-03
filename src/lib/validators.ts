@@ -63,6 +63,7 @@ export const propertySchema = z.object({
   longitude: z.number().min(-180).max(180).nullable().optional(),
   bedrooms: optionalInt,
   bathrooms: optionalInt,
+  bathroomType: z.enum(["ATTACHED", "COMMON"]).nullable().optional(),
   kitchens: optionalInt,
   floorNumber: optionalInt,
   totalFloors: optionalInt,

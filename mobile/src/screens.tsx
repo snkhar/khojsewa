@@ -6,7 +6,7 @@ import { changePasswordProblem, pairProblem } from "./checks";
 import { statusLabel } from "./labels";
 import { mediaUrl, resetToken } from "./query";
 import { theme } from "./theme";
-import { BrandMark } from "./ui";
+import { BrandMark, Field } from "./ui";
 
 export type Locale = "ne" | "en";
 
@@ -59,11 +59,15 @@ const text = {
     marketingOff: "इमेल सूचना बन्द छ",
     contactPref: "सम्पर्क रोजाइ",
     unread: "नपढिएको",
+    read: "पढियो",
     weakPassword: "पासवर्ड कम्तीमा ८ अक्षरको हुनुपर्छ र अक्षर तथा अंक दुवै चाहिन्छ।",
     mismatch: "दुवै पासवर्ड मिल्नुपर्छ।",
     needMessage: "सन्देश छोटो छ।",
     passwordHint: "कम्तीमा ८ अक्षर, एउटा अक्षर र एउटा अंक।",
     bedrooms: "शयनकक्ष",
+    rooms: "कोठा",
+    bathAttached: "संलग्न बाथरूम",
+    bathCommon: "साझा बाथरूम",
     bathrooms: "स्नानघर",
     size: "आकार",
     negotiable: "मोलमोलाइ हुन्छ",
@@ -92,7 +96,7 @@ const text = {
     resetStarted: "If an account exists, reset has started. Email delivery is not confirmed.",
     offline: "The server did not connect. Check the internet or the app server address.",
     rent: "Rent",
-    sale: "Buy",
+    sale: "Sale",
     month: "/ month",
     photos: "Photos",
     noPhoto: "No photo yet.",
@@ -130,11 +134,15 @@ const text = {
     marketingOff: "Email notices are off",
     contactPref: "Contact preference",
     unread: "Unread",
+    read: "Read",
     weakPassword: "Use at least 8 characters with a letter and a number.",
     mismatch: "The passwords need to match.",
     needMessage: "The message is too short.",
     passwordHint: "At least 8 characters, with a letter and a number.",
     bedrooms: "Bedrooms",
+    rooms: "room",
+    bathAttached: "Attached bath",
+    bathCommon: "Common bath",
     bathrooms: "Bathrooms",
     size: "Size",
     negotiable: "Negotiable",
@@ -217,6 +225,8 @@ type Detail = {
   images?: { id: string; url: string; isVideo: boolean }[];
   bedrooms?: number | null;
   bathrooms?: number | null;
+  bathroomType?: "ATTACHED" | "COMMON" | null;
+  category?: { slug?: string };
   size?: string | null;
   parking?: boolean;
   furnished?: string;
@@ -278,7 +288,7 @@ export function PropertyDetail({ id, locale, signedIn, onBack, onNeedLogin, onSa
       <Text style={styles.h1}>{item.title}</Text>
       <Text style={styles.price}>{money(item.price, item.currency, locale)}{item.listingType === "RENT" ? ` ${copy.month}` : ""}</Text>
       {place ? <Text style={styles.muted}>{place}</Text> : null}
-      <Text style={styles.muted}>{[item.listingType === "RENT" ? copy.rent : copy.sale, item.bedrooms ? `${item.bedrooms} ${copy.bedrooms}` : "", item.bathrooms ? `${item.bathrooms} ${copy.bathrooms}` : "", item.size ? `${copy.size} ${item.size}` : "", item.parking ? copy.parking : "", item.furnished && item.furnished !== "NOT_APPLICABLE" ? (item.furnished === "FURNISHED" ? copy.furnishedFull : item.furnished === "SEMI_FURNISHED" ? copy.semi : item.furnished === "UNFURNISHED" ? copy.unfurnished : item.furnished) : "", item.negotiable ? copy.negotiable : ""].filter(Boolean).join(" · ")}</Text>
+      <Text style={styles.muted}>{[item.listingType === "RENT" ? copy.rent : copy.sale, item.bedrooms ? `${item.bedrooms} ${item.category?.slug === "room-rent" ? copy.rooms : copy.bedrooms}` : "", item.category?.slug === "room-rent" ? (item.bathroomType === "ATTACHED" ? copy.bathAttached : item.bathroomType === "COMMON" ? copy.bathCommon : "") : item.bathrooms ? `${item.bathrooms} ${copy.bathrooms}` : "", item.size ? `${copy.size} ${item.size}` : "", item.parking ? copy.parking : "", item.furnished && item.furnished !== "NOT_APPLICABLE" ? (item.furnished === "FURNISHED" ? copy.furnishedFull : item.furnished === "SEMI_FURNISHED" ? copy.semi : item.furnished === "UNFURNISHED" ? copy.unfurnished : item.furnished) : "", item.negotiable ? copy.negotiable : ""].filter(Boolean).join(" · ")}</Text>
       {item.ownerPublic?.name ? <Text style={styles.muted}>{item.ownerPublic.name}</Text> : null}
       {item.description ? <Text style={styles.body}>{item.description}</Text> : null}
       <Text style={styles.h2}>{copy.photos}</Text>
@@ -431,7 +441,14 @@ export function NoticeList({ locale, onBack }: { locale: Locale; onBack: () => v
   const [items, setItems] = useState<Notice[]>([]);
   const [note, setNote] = useState("");
   function load() {
-    api<{ items: Notice[] }>("/api/notifications").then((data) => setItems(data.items)).catch((reason) => setNote(problem(reason, locale)));
+    api<{ items: Notice[] }>(`/api/notifications?locale=${locale}`).then((data) => {
+      setItems(data.items);
+      const ids = data.items.filter((item) => !item.readAt).map((item) => item.id);
+      if (!ids.length) return;
+      void api("/api/notifications", { method: "POST", body: { ids } })
+        .then(() => setItems((rows) => rows.map((row) => ids.includes(row.id) ? { ...row, readAt: new Date().toISOString() } : row)))
+        .catch(() => undefined);
+    }).catch((reason) => setNote(problem(reason, locale)));
   }
   useEffect(load, [locale]);
   return (
@@ -444,7 +461,7 @@ export function NoticeList({ locale, onBack }: { locale: Locale; onBack: () => v
         <View key={item.id} style={styles.card}>
           <Text style={styles.cardTitle}>{item.title}</Text>
           <Text style={styles.muted}>{item.body}</Text>
-          <Text style={styles.muted}>{when(item.createdAt, locale)}{item.readAt ? "" : ` · ${copy.unread}`}</Text>
+          <Text style={styles.muted}>{when(item.createdAt, locale)} · {item.readAt ? copy.read : copy.unread}</Text>
         </View>
       )) : <Text style={styles.muted}>{copy.empty}</Text>}
     </ScrollView>
@@ -528,8 +545,8 @@ export function AccountScreen({ locale, onBack, onLocale }: { locale: Locale; on
       }}><Text style={styles.buttonText}>{pending ? copy.loading : copy.submit}</Text></Pressable>
       <Text style={styles.h2}>{copy.password}</Text>
       <Text style={styles.muted}>{copy.passwordHint}</Text>
-      <TextInput value={currentPassword} onChangeText={setCurrentPassword} placeholder={copy.current} placeholderTextColor={theme.muted} secureTextEntry style={styles.input} />
-      <TextInput value={newPassword} onChangeText={setNewPassword} placeholder={copy.password} placeholderTextColor={theme.muted} secureTextEntry style={styles.input} />
+      <Field value={currentPassword} onChange={setCurrentPassword} placeholder={copy.current} secure locale={locale} />
+      <Field value={newPassword} onChange={setNewPassword} placeholder={copy.password} secure locale={locale} />
       <Pressable style={styles.secondary} disabled={pending} onPress={() => {
         const problemCode = changePasswordProblem(currentPassword, newPassword);
         if (problemCode) { setGood(false); setNote(problemCode === "password" ? copy.current : copy.weakPassword); return; }
@@ -573,8 +590,8 @@ export function ForgotScreen({ locale, onBack }: { locale: Locale; onBack: () =>
       <Text style={styles.h2}>{copy.reset}</Text>
       <Text style={styles.muted}>{copy.passwordHint}</Text>
       <TextInput value={token} onChangeText={setToken} autoCapitalize="none" placeholder={copy.token} placeholderTextColor={theme.muted} style={styles.input} />
-      <TextInput value={password} onChangeText={setPassword} secureTextEntry placeholder={copy.password} placeholderTextColor={theme.muted} style={styles.input} />
-      <TextInput value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry placeholder={copy.confirm} placeholderTextColor={theme.muted} style={styles.input} />
+      <Field value={password} onChange={setPassword} placeholder={copy.password} secure locale={locale} />
+      <Field value={confirmPassword} onChange={setConfirmPassword} placeholder={copy.confirm} secure locale={locale} />
       <Pressable style={styles.secondary} disabled={pending} onPress={() => {
         const code = resetToken(token);
         if (!/^[a-f0-9]{64}$/.test(code)) { setGood(false); setNote(copy.token); return; }

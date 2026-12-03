@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { CharHint } from "@/components/field-hints";
 import { useI18n } from "@/components/providers";
 import { apiSend } from "@/components/api";
 
@@ -118,7 +119,7 @@ export function VideoPromo({
             <p className="text-sm text-muted">{t("video.priceVaries", { price: priceLabel })}</p>
             <label className="grid gap-1 text-sm">{t("auth.name")}<input value={profile.name} readOnly className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5" /></label>
             <label className="grid gap-1 text-sm">{t("auth.email")}<input value={profile.email} readOnly className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5" /></label>
-            <label className="grid gap-1 text-sm">{t("auth.phone")}<input name="phone" required minLength={7} maxLength={20} defaultValue={profile.phone} className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5" /></label>
+            <label className="grid gap-1 text-sm">{t("auth.phone")}<input name="phone" required minLength={7} maxLength={20} defaultValue={profile.phone} className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5" /><CharHint min={7} max={20} /></label>
             <label className="grid gap-1 text-sm">{t("video.kind")}
               <select name="promotion" value={promotion} onChange={(event) => setPromotion(event.target.value)} className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5">
                 <option value="property">{t("video.promo.property")}</option>
@@ -136,7 +137,7 @@ export function VideoPromo({
               </label>
             )}
             {promotion === "business" && (
-              <label className="grid gap-1 text-sm">{t("form.businessName")}<input name="businessName" required minLength={2} maxLength={140} className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5" /></label>
+              <label className="grid gap-1 text-sm">{t("form.businessName")}<input name="businessName" required minLength={2} maxLength={140} className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5" /><CharHint min={2} max={140} /></label>
             )}
             <label className="grid gap-1 text-sm">{t("form.style")}
               <select name="videoType" defaultValue="showcase" className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5">
@@ -146,7 +147,7 @@ export function VideoPromo({
                 <option value="other">{t("video.style.other")}</option>
               </select>
             </label>
-            <label className="grid gap-1 text-sm">{t("video.details")}<textarea name="details" required minLength={10} rows={4} className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5" /></label>
+            <label className="grid gap-1 text-sm">{t("video.details")}<textarea name="details" required minLength={10} maxLength={4000} rows={4} className="w-full rounded-2xl border border-line bg-bg px-3 py-2.5" /><CharHint min={10} max={4000} /></label>
             <fieldset className="grid gap-2 text-sm">
               <legend>{t("video.contactMethod")}</legend>
               {["phone", "email", "whatsapp"].map((item) => (

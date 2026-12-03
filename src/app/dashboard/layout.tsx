@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { favoriteCount } from "@/server/properties";
 import { inquiryUnread } from "@/server/inquiries";
 import { UserDashFrame } from "@/components/user-dash-frame";
+import { MobileDock } from "@/components/chrome";
 import "./dashboard.css";
 
 export const metadata = { robots: { index: false, follow: false } };
@@ -42,12 +43,13 @@ export default async function DashboardLayout({ children }: { children: React.Re
           logo={settings.layout.header.logo || null}
           homeLabel={t("dash.visitHome")}
           items={items}
-          profile={{ name: user.name, email: user.email, avatarUrl: user.avatarUrl, statusLabel: t("dash.accountActive") }}
+          profile={{ name: user.name, email: user.email, avatarUrl: user.avatarUrl, statusLabel: t("dash.accountActive"), href: user.permissions.length > 0 ? "/admin" : "/dashboard/settings" }}
           year={new Date().getFullYear()}
         >
           {children}
         </UserDashFrame>
       </Suspense>
+      <MobileDock loggedIn staff={user.permissions.length > 0} header={settings.layout.header} />
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { PasswordField } from "@/components/field-hints";
 import { useI18n } from "@/components/providers";
 import { apiSend } from "@/components/api";
 
@@ -62,7 +63,7 @@ export function EmailSettingsForm({ config }: { config: { enabled: boolean; host
         </label>
       </div>
       <label className="grid gap-1 text-sm">{t("admin.notifyUser")}<input name="username" defaultValue={config.username} autoComplete="off" className={field} /></label>
-      <label className="grid gap-1 text-sm">{t("admin.notifyPassword")}<input name="password" type="password" autoComplete="new-password" placeholder={config.passwordSet ? "••••••••" : ""} className={field} /></label>
+      <label className="grid gap-1 text-sm">{t("admin.notifyPassword")}<PasswordField name="password" autoComplete="new-password" placeholder={config.passwordSet ? "••••••••" : ""} className={field} /></label>
       {config.passwordSet && <p className="text-xs text-muted">{t("admin.notifyPasswordSet")}</p>}
       <label className="flex items-center gap-2 text-sm"><input name="clearPassword" type="checkbox" />{t("admin.notifyClear")}</label>
       <label className="grid gap-1 text-sm">{t("admin.notifyFrom")}<input name="fromEmail" defaultValue={config.fromEmail} className={field} /></label>
@@ -105,7 +106,7 @@ export function SmsSettingsForm({ config }: { config: { enabled: boolean; provid
       </label>
       <label className="grid gap-1 text-sm">{t("admin.notifySid")}<input name="accountSid" defaultValue={config.accountSid} className={field} /></label>
       <label className="grid gap-1 text-sm">{t("admin.notifyApiKey")}<input name="apiKey" defaultValue={config.apiKey} autoComplete="off" className={field} /></label>
-      <label className="grid gap-1 text-sm">{t("admin.notifySecret")}<input name="secret" type="password" autoComplete="new-password" placeholder={config.secretSet ? "••••••••" : ""} className={field} /></label>
+      <label className="grid gap-1 text-sm">{t("admin.notifySecret")}<PasswordField name="secret" autoComplete="new-password" placeholder={config.secretSet ? "••••••••" : ""} className={field} /></label>
       {config.secretSet && <p className="text-xs text-muted">{t("admin.notifySecretSet")}</p>}
       <label className="flex items-center gap-2 text-sm"><input name="clearSecret" type="checkbox" />{t("admin.notifyClear")}</label>
       <label className="grid gap-1 text-sm">{t("admin.notifySender")}<input name="senderId" defaultValue={config.senderId} className={field} /></label>
@@ -214,6 +215,18 @@ export function TemplateEditor({ template }: { template: { event: string; channe
       {note && <p className="text-sm text-ok">{note}</p>}
       {error && <p className="text-sm text-danger">{error}</p>}
     </form>
+  );
+}
+
+export function ClearOldLogs({ count }: { count: number }) {
+  const { t, error, note, pending, run } = useNote();
+  return (
+    <div className="flex flex-wrap items-center gap-3 text-sm">
+      <p className="text-muted">{t("admin.notifyOldCount", { count })}</p>
+      <button type="button" disabled={pending || count === 0} className="rounded-full border border-line px-3 py-1.5 disabled:opacity-50" onClick={() => void run(() => apiSend("/api/admin/notify", "POST", { action: "purge-logs" }, t), t("admin.notifyClearOld"))}>{t("admin.notifyClearOld")}</button>
+      {note && <span className="text-ok">{note}</span>}
+      {error && <span className="text-danger">{error}</span>}
+    </div>
   );
 }
 

@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/components/providers";
+import { CharHint, ImageSizeHint } from "@/components/field-hints";
 import { apiSend } from "@/components/api";
 
 const input = "w-full rounded-2xl border border-line bg-bg px-3 py-2.5";
@@ -60,8 +61,8 @@ export function PostForm({ businesses }: { businesses: { id: string; name: strin
       <label className="grid gap-1 text-sm">{t("form.contentType")}
         <select name="type" className={input}>{types.map((type) => <option key={type} value={type}>{t(`type.${type}`)}</option>)}</select>
       </label>
-      <label className="grid gap-1 text-sm">{t("form.title")}<input name="title" required minLength={5} className={input} /></label>
-      <label className="grid gap-1 text-sm">{t("form.description")}<textarea name="description" required minLength={10} rows={5} className={input} /></label>
+      <label className="grid gap-1 text-sm">{t("form.title")}<input name="title" required minLength={5} maxLength={160} className={input} /><CharHint min={5} max={160} /></label>
+      <label className="grid gap-1 text-sm">{t("form.description")}<textarea name="description" required minLength={10} maxLength={8000} rows={5} className={input} /><CharHint min={10} max={8000} /></label>
       <div className="grid gap-3 md:grid-cols-2">
         <label className="grid gap-1 text-sm">{t("form.start")}<input name="startDate" type="date" className={input} /></label>
         <label className="grid gap-1 text-sm">{t("form.end")}<input name="endDate" type="date" className={input} /></label>
@@ -69,7 +70,7 @@ export function PostForm({ businesses }: { businesses: { id: string; name: strin
         <label className="grid gap-1 text-sm">{t("form.ctaLabel")}<input name="ctaLabel" className={input} /></label>
         <label className="grid gap-1 text-sm md:col-span-2">{t("form.ctaUrl")}<input name="ctaUrl" className={input} placeholder="https://" /></label>
       </div>
-      <label className="grid gap-1 text-sm">{t("form.photos")}<input name="files" type="file" accept="image/*" multiple className={input} /></label>
+      <label className="grid gap-1 text-sm">{t("form.photos")}<input name="files" type="file" accept="image/*" multiple className={input} /><ImageSizeHint size="1200×800" /></label>
       {error && <p className="text-sm text-danger">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={pending || businesses.length === 0} onClick={() => { intent.current = "draft"; }} className="rounded-full border border-line px-4 py-2">{t("cta.draft")}</button>

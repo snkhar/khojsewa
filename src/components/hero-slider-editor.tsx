@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ImageSizeHint } from "@/components/field-hints";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { blankHeroSlide, type HeroChip, type HeroSlide, type LayoutConfig } from "@/lib/builder-config";
 
@@ -109,39 +110,39 @@ function SlideFields({ slide, library, label, onUploaded, onChange }: { slide: H
         <label className="flex items-center gap-2"><input type="checkbox" checked={slide.showSearch} onChange={(event) => onChange({ showSearch: event.target.checked })} />{label("Property search", "सम्पत्ति खोज")}</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={slide.showButton} onChange={(event) => onChange({ showButton: event.target.checked })} />{label("Button", "बटन")}</label>
       </div>
-      <label className="grid gap-1 text-sm"><span className="text-muted">{label("Slide name", "स्लाइडको नाम")}</span><input className={input} value={slide.name} onChange={(event) => onChange({ name: event.target.value })} /></label>
-      <Upload title={label("Desktop background", "डेस्कटप पृष्ठभूमि")} value={slide.image} library={library} label={label} onUploaded={onUploaded} onChange={(image) => onChange({ image })} />
-      <Upload title={label("Mobile background", "मोबाइल पृष्ठभूमि")} value={slide.mobileImage} library={library} label={label} onUploaded={onUploaded} onChange={(mobileImage) => onChange({ mobileImage })} />
+      <TextBox title={label("Slide name", "स्लाइडको नाम")} value={slide.name} max={80} onChange={(name) => onChange({ name })} />
+      <Upload title={label("Desktop background", "डेस्कटप पृष्ठभूमि")} size="1600×900" value={slide.image} library={library} label={label} onUploaded={onUploaded} onChange={(image) => onChange({ image })} />
+      <Upload title={label("Mobile background", "मोबाइल पृष्ठभूमि")} size="1080×1600" value={slide.mobileImage} library={library} label={label} onUploaded={onUploaded} onChange={(mobileImage) => onChange({ mobileImage })} />
       <div className="grid gap-3 md:grid-cols-2">
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Desktop image position", "डेस्कटप तस्बिरको स्थान")}</span><select className={input} value={slide.imagePosition} onChange={(event) => onChange({ imagePosition: event.target.value })}>{["center", "top", "bottom", "left", "right", "center top"].map((item) => <option key={item}>{item}</option>)}</select></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Mobile image position", "मोबाइल तस्बिरको स्थान")}</span><select className={input} value={slide.imagePositionMobile || "center"} onChange={(event) => onChange({ imagePositionMobile: event.target.value })}>{["center", "top", "bottom", "left", "right", "center top"].map((item) => <option key={item}>{item}</option>)}</select></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Image size", "तस्बिरको आकार")}</span><select className={input} value={slide.imageSize} onChange={(event) => onChange({ imageSize: event.target.value === "contain" ? "contain" : "cover" })}><option value="cover">cover</option><option value="contain">contain</option></select></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Overlay color", "ओभरले रङ")}</span><input className={input} value={slide.overlay} onChange={(event) => onChange({ overlay: event.target.value })} /></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Overlay opacity", "ओभरले पारदर्शिता")} {slide.overlayOpacity}</span><input type="range" min={0} max={80} value={slide.overlayOpacity} onChange={(event) => onChange({ overlayOpacity: Number(event.target.value) })} /></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Badge, English", "ब्याज, अङ्ग्रेजी")}</span><input className={input} value={slide.badgeEn} onChange={(event) => onChange({ badgeEn: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Badge, Nepali", "ब्याज, नेपाली")}</span><input className={input} value={slide.badgeNe} onChange={(event) => onChange({ badgeNe: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm md:col-span-2"><span className="text-muted">{label("Heading, English", "शीर्षक, अङ्ग्रेजी")}</span><textarea className={input} value={slide.headingEn} onChange={(event) => onChange({ headingEn: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm md:col-span-2"><span className="text-muted">{label("Heading, Nepali", "शीर्षक, नेपाली")}</span><textarea className={input} value={slide.headingNe} onChange={(event) => onChange({ headingNe: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Highlighted words, English", "रङ लगाउने शब्द, अङ्ग्रेजी")}</span><input className={input} value={slide.highlightEn} onChange={(event) => onChange({ highlightEn: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Highlighted words, Nepali", "रङ लगाउने शब्द, नेपाली")}</span><input className={input} value={slide.highlightNe} onChange={(event) => onChange({ highlightNe: event.target.value })} /></label>
+        <TextBox title={label("Badge, English", "ब्याज, अङ्ग्रेजी")} value={slide.badgeEn} max={80} onChange={(badgeEn) => onChange({ badgeEn })} />
+        <TextBox title={label("Badge, Nepali", "ब्याज, नेपाली")} value={slide.badgeNe} max={80} onChange={(badgeNe) => onChange({ badgeNe })} />
+        <TextBox title={label("Heading, English", "शीर्षक, अङ्ग्रेजी")} value={slide.headingEn} max={160} area className="md:col-span-2" onChange={(headingEn) => onChange({ headingEn })} />
+        <TextBox title={label("Heading, Nepali", "शीर्षक, नेपाली")} value={slide.headingNe} max={160} area className="md:col-span-2" onChange={(headingNe) => onChange({ headingNe })} />
+        <TextBox title={label("Highlighted words, English", "रङ लगाउने शब्द, अङ्ग्रेजी")} value={slide.highlightEn} max={80} onChange={(highlightEn) => onChange({ highlightEn })} />
+        <TextBox title={label("Highlighted words, Nepali", "रङ लगाउने शब्द, नेपाली")} value={slide.highlightNe} max={80} onChange={(highlightNe) => onChange({ highlightNe })} />
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Highlight color", "हाइलाइट रङ")}</span><input className={input} value={slide.highlightColor} onChange={(event) => onChange({ highlightColor: event.target.value })} /></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Heading color", "शीर्षक रङ")}</span><input className={input} value={slide.headingColor} onChange={(event) => onChange({ headingColor: event.target.value })} /></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Text color", "पाठ रङ")}</span><input className={input} value={slide.textColor} onChange={(event) => onChange({ textColor: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm md:col-span-2"><span className="text-muted">{label("Subtitle, English", "उपशीर्षक, अङ्ग्रेजी")}</span><textarea className={input} value={slide.subEn} onChange={(event) => onChange({ subEn: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm md:col-span-2"><span className="text-muted">{label("Subtitle, Nepali", "उपशीर्षक, नेपाली")}</span><textarea className={input} value={slide.subNe} onChange={(event) => onChange({ subNe: event.target.value })} /></label>
+        <TextBox title={label("Subtitle, English", "उपशीर्षक, अङ्ग्रेजी")} value={slide.subEn} max={240} area className="md:col-span-2" onChange={(subEn) => onChange({ subEn })} />
+        <TextBox title={label("Subtitle, Nepali", "उपशीर्षक, नेपाली")} value={slide.subNe} max={240} area className="md:col-span-2" onChange={(subNe) => onChange({ subNe })} />
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Text alignment", "पाठ पङ्क्ति")}</span><select className={input} value={slide.align} onChange={(event) => onChange({ align: event.target.value === "center" ? "center" : "left" })}><option value="left">Left</option><option value="center">Center</option></select></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Content width", "सामग्री चौडाइ")}</span><input className={input} type="number" min={420} max={960} value={slide.contentWidth} onChange={(event) => onChange({ contentWidth: Number(event.target.value) })} /></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Heading size", "शीर्षक आकार")}</span><select className={input} value={slide.headingSize} onChange={(event) => onChange({ headingSize: event.target.value })}>{["2rem", "2.5rem", "3rem", "3.75rem", "4.5rem"].map((size) => <option key={size}>{size}</option>)}</select></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Heading weight", "शीर्षक मोटाइ")}</span><select className={input} value={slide.headingWeight} onChange={(event) => onChange({ headingWeight: event.target.value })}>{["400", "500", "600", "700"].map((size) => <option key={size}>{size}</option>)}</select></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Button text, English", "बटन, अङ्ग्रेजी")}</span><input className={input} value={slide.buttonEn} onChange={(event) => onChange({ buttonEn: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Button text, Nepali", "बटन, नेपाली")}</span><input className={input} value={slide.buttonNe} onChange={(event) => onChange({ buttonNe: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Button link", "बटन लिंक")}</span><input className={input} value={slide.buttonHref} onChange={(event) => onChange({ buttonHref: event.target.value })} /></label>
+        <TextBox title={label("Button text, English", "बटन, अङ्ग्रेजी")} value={slide.buttonEn} max={60} onChange={(buttonEn) => onChange({ buttonEn })} />
+        <TextBox title={label("Button text, Nepali", "बटन, नेपाली")} value={slide.buttonNe} max={60} onChange={(buttonNe) => onChange({ buttonNe })} />
+        <TextBox title={label("Button link", "बटन लिंक")} value={slide.buttonHref} max={200} onChange={(buttonHref) => onChange({ buttonHref })} />
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Button color", "बटन रङ")}</span><input className={input} value={slide.buttonBg} onChange={(event) => onChange({ buttonBg: event.target.value })} /></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Button text color", "बटन पाठ रङ")}</span><input className={input} value={slide.buttonColor} onChange={(event) => onChange({ buttonColor: event.target.value })} /></label>
         <label className="grid gap-1 text-sm"><span className="text-muted">{label("Button border", "बटन किनारा")}</span><input className={input} value={slide.buttonBorder} onChange={(event) => onChange({ buttonBorder: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Button icon", "बटन आइकन")}</span><input className={input} value={slide.buttonIcon} onChange={(event) => onChange({ buttonIcon: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Search button, English", "खोज बटन, अङ्ग्रेजी")}</span><input className={input} value={slide.searchButtonEn} onChange={(event) => onChange({ searchButtonEn: event.target.value })} /></label>
-        <label className="grid gap-1 text-sm"><span className="text-muted">{label("Search button, Nepali", "खोज बटन, नेपाली")}</span><input className={input} value={slide.searchButtonNe} onChange={(event) => onChange({ searchButtonNe: event.target.value })} /></label>
+        <TextBox title={label("Button icon", "बटन आइकन")} value={slide.buttonIcon} max={4} onChange={(buttonIcon) => onChange({ buttonIcon })} />
+        <TextBox title={label("Search button, English", "खोज बटन, अङ्ग्रेजी")} value={slide.searchButtonEn} max={40} onChange={(searchButtonEn) => onChange({ searchButtonEn })} />
+        <TextBox title={label("Search button, Nepali", "खोज बटन, नेपाली")} value={slide.searchButtonNe} max={40} onChange={(searchButtonNe) => onChange({ searchButtonNe })} />
       </div>
       <ChipFields chips={slide.chips} label={label} onChange={(chips) => onChange({ chips })} />
     </div>
@@ -165,7 +166,16 @@ function ChipFields({ chips, label, onChange }: { chips: HeroChip[]; label: (en:
   );
 }
 
-function Upload({ title, value, library, label, onUploaded, onChange }: { title: string; value: string; library: MediaItem[]; label: (en: string, np: string) => string; onUploaded: (url: string) => void; onChange: (url: string) => void }) {
+function TextBox({ title, value, area, className, onChange }: { title: string; value: string; max?: number; area?: boolean; className?: string; onChange: (value: string) => void }) {
+  return (
+    <label className={`grid gap-1 text-sm ${className || ""}`}>
+      <span className="text-muted">{title}</span>
+      {area ? <textarea className={input} value={value} onChange={(event) => onChange(event.target.value)} /> : <input className={input} value={value} onChange={(event) => onChange(event.target.value)} />}
+    </label>
+  );
+}
+
+function Upload({ title, value, library, label, size, onUploaded, onChange }: { title: string; value: string; library: MediaItem[]; label: (en: string, np: string) => string; size: string; onUploaded: (url: string) => void; onChange: (url: string) => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function upload(file: File) {
@@ -199,6 +209,7 @@ function Upload({ title, value, library, label, onUploaded, onChange }: { title:
         {busy ? label("Uploading…", "अपलोड हुँदैछ…") : label("Upload image", "तस्बिर अपलोड")}
         <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="hidden" disabled={busy} onChange={(event) => { const file = event.target.files?.[0]; event.target.value = ""; if (file) upload(file); }} />
       </label>
+      <ImageSizeHint size={size} />
       <input className={input} value={value} placeholder="https:// or /uploads/..." onChange={(event) => onChange(event.target.value)} />
       {error && <p className="text-xs text-muted">{error}</p>}
     </div>

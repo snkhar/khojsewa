@@ -3,6 +3,7 @@ import { getAllSettings } from "@/server/settings";
 import { readEmailConfig, readSmsConfig } from "@/server/notify-store";
 import { emailDocument, sendEmail, sendSms, DeliveryError, type EmailConfig, type SmsConfig } from "@/server/notify-delivery";
 import { fillTemplate, loadTemplate } from "@/server/notify-templates";
+import { siteUrl } from "@/lib/site-url";
 
 export type Outbound = {
   userId: string;
@@ -151,7 +152,7 @@ async function deliverEmail(event: string, recipient: string, payload: { locale:
   if (!content) throw new DeliveryError("Email template is disabled", false);
   const settings = await getAllSettings();
   const brand = /^#[0-9a-fA-F]{6}$/.test(settings.theme_primary || "") ? settings.theme_primary : "#1f8a7b";
-  const site = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const site = siteUrl();
   const logoPath = settings.site_logo || settings.builder_logo || "";
   const logo = logoPath.startsWith("http") ? logoPath : logoPath.startsWith("/") ? `${site}${logoPath}` : "";
   const html = emailDocument({ title: content.subject, body: content.body, brand, logo, site, fromName: config.fromName || settings.platform_name || "KhojSewa" });

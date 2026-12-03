@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { livePropertyWhere } from "@/server/listing-term";
 import { absoluteUrl, publishedSeo, siteOrigin } from "@/server/seo";
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const config = await publishedSeo();
   const origin = siteOrigin(config);

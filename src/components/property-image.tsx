@@ -45,7 +45,9 @@ export function PropertyImage({
   const [kind, setKind] = useState<ImageOrientation | null>(null);
   const [mobile, setMobile] = useState(false);
   const foreground = useRef<HTMLImageElement>(null);
+  const hydrated = useRef(false);
   useEffect(() => {
+    hydrated.current = true;
     const image = foreground.current;
     if (image?.complete && image.naturalWidth) setKind(imageOrientation(image.naturalWidth, image.naturalHeight));
   }, [src]);
@@ -81,6 +83,7 @@ export function PropertyImage({
             className="absolute inset-0 z-10 h-full w-full"
             style={{ objectFit: foregroundFit, objectPosition: position }}
             onLoad={(event) => {
+              if (!hydrated.current) return;
               const image = event.currentTarget;
               setKind(imageOrientation(image.naturalWidth, image.naturalHeight));
             }}

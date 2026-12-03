@@ -21,7 +21,7 @@ export function CountUp({ value }: { value: number }) {
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [value]);
-  return <span className="tabular-nums">{shown.toLocaleString()}</span>;
+  return <span className="tabular-nums">{String(shown)}</span>;
 }
 
 export function StatLink({ href, label, value, delta, hint, points, tone, delay = 0 }: { href: string; label: string; value: number; delta?: number | null; hint?: string; points?: number[]; tone: string; delay?: number }) {

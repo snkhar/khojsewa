@@ -27,9 +27,9 @@ const BUTTON_SIZES = new Set(["0.75rem", "0.8125rem", "0.875rem", "1rem"]);
 const WEIGHTS = new Set(["400", "500", "600", "700"]);
 const LINES = new Set(["1.15", "1.35", "1.45", "1.5", "1.55", "1.7"]);
 const TRACKING = new Set(["-0.03em", "-0.02em", "-0.01em", "0em", "0.04em", "0.12em"]);
-const SECTION_TYPES = ["hero", "categories", "rent", "sale", "locations", "why", "custom"] as const;
-const RETIRED_SECTIONS = new Set(["featured", "latest", "businesses", "offers", "openings", "relocated", "sponsoredProperties", "sponsoredBusinesses", "promote", "video"]);
+const SECTION_TYPES = ["hero", "categories", "rent", "sale", "featured", "latest", "locations", "businesses", "offers", "openings", "relocated", "sponsoredProperties", "sponsoredBusinesses", "why", "promote", "video", "custom"] as const;
 export type SectionType = (typeof SECTION_TYPES)[number];
+const PROPERTY_CARD_TYPES = new Set<SectionType>(["rent", "sale", "featured", "latest", "sponsoredProperties"]);
 
 export type NavItem = { id: string; href: string; labelEn: string; labelNe: string; visible: boolean; system: boolean };
 export type HeaderSlide = { id: string; image: string; href: string; altEn: string; altNe: string; visible: boolean };
@@ -118,6 +118,7 @@ export type CardLayout = {
   buttonColor: string;
   buttonStyle: "text" | "solid" | "outline";
   showButton: boolean;
+  mobileLayout: "one" | "two";
 };
 export type TypeMobile = {
   headingSize: string;
@@ -132,12 +133,15 @@ export type TypeMobile = {
 };
 export type FooterLink = { id: string; href: string; labelEn: string; labelNe: string };
 export type FooterColumn = { id: string; titleEn: string; titleNe: string; kind: "links" | "categories"; links: FooterLink[] };
+export const TILE_STYLES = ["photo", "name", "tile", "row"] as const;
+export type TileStyle = (typeof TILE_STYLES)[number];
 export type HomeSection = {
   id: string;
   type: SectionType;
   visible: boolean;
   desktop: boolean;
   mobile: boolean;
+  tileStyle: TileStyle;
   headingEn: string;
   headingNe: string;
   subEn: string;
@@ -233,7 +237,8 @@ export function defaultCardLayout(): CardLayout {
   return {
     columnsDesktop: 3,
     columnsTablet: 2,
-    columnsMobile: 1,
+    columnsMobile: 2,
+    mobileLayout: "two",
     style: "glass",
     background: "",
     border: "",
@@ -281,6 +286,7 @@ const section = (type: SectionType, headingEn: string, headingNe: string, href: 
   descriptionNe: "",
   spacing: "normal",
   width: "contained",
+  tileStyle: "photo",
 });
 
 export function defaultLayout(): LayoutConfig {
@@ -801,7 +807,7 @@ export function sanitizeLayout(input: unknown): LayoutConfig {
   };
   base.heroSlider = sanitizeHero(source.heroSlider, base.heroSlider);
   const defaults = base.sections;
-  const sections = (Array.isArray(source.sections) ? source.sections : defaults).filter((item) => !RETIRED_SECTIONS.has(String(item?.type))).slice(0, 24);
+  const sections = (Array.isArray(source.sections) ? source.sections : defaults).slice(0, 24);
   base.sections = placeSections(sections.map((item, index) => {
     const type = SECTION_TYPES.includes(item?.type) ? item.type : "custom";
     return {
@@ -823,7 +829,8 @@ export function sanitizeLayout(input: unknown): LayoutConfig {
       descriptionNe: text(item?.descriptionNe, 800),
       spacing: item?.spacing === "compact" || item?.spacing === "loose" ? item.spacing : "normal",
       width: item?.width === "full" ? "full" : "contained",
-      cards: type === "rent" || type === "sale" ? sanitizeCards(item?.cards) : undefined,
+      tileStyle: TILE_STYLES.includes(item?.tileStyle) ? item.tileStyle : "photo",
+      cards: PROPERTY_CARD_TYPES.has(type) ? sanitizeCards(item?.cards) : undefined,
     };
   }), defaults);
   return base;
@@ -886,10 +893,12 @@ function sanitizeCards(value: Partial<CardLayout> | undefined): CardLayout {
   const source = value ?? {};
   const fields = Array.isArray(source.fields) ? source.fields.filter((field): field is CardField => CARD_FIELDS.includes(field as CardField)) : base.fields;
   const columns = (picked: unknown, allowed: number[], fallback: number) => allowed.includes(Number(picked)) ? Number(picked) : fallback;
+  const mobileLayout = source.mobileLayout === "one" || source.mobileLayout === "two" ? source.mobileLayout : "two";
   return {
     columnsDesktop: columns(source.columnsDesktop, [1, 2, 3, 4, 5, 6], base.columnsDesktop),
     columnsTablet: columns(source.columnsTablet, [1, 2, 3, 4], base.columnsTablet),
-    columnsMobile: columns(source.columnsMobile, [1, 2], base.columnsMobile),
+    columnsMobile: mobileLayout === "one" ? 1 : 2,
+    mobileLayout,
     style: source.style === "solid" || source.style === "outline" ? source.style : "glass",
     background: colorOrEmpty(source.background),
     border: colorOrEmpty(source.border),

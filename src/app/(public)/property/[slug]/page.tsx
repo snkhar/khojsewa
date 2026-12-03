@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getI18n } from "@/server/current-user";
 import { favoriteIds, getProperty, listProperties } from "@/server/properties";
@@ -12,9 +13,10 @@ import { UserAvatar } from "@/components/user-avatar";
 import { prisma } from "@/lib/prisma";
 import { livePropertyWhere } from "@/server/listing-term";
 import { breadcrumbJson, propertySeoMetadata, publishedSeo, siteOrigin } from "@/server/seo";
+import { siteUrl } from "@/lib/site-url";
 
 function siteBase() {
-  return process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+  return siteUrl();
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
@@ -32,7 +34,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
   if (!property) notFound();
   const savedIds = new Set(user ? await favoriteIds(user.id) : []);
   const purposePath = property.listingType === "RENT" ? "/rent" : "/buy";
-  const purposeLabel = property.listingType === "RENT" ? t("nav.rent") : t("nav.buy");
+  const purposeLabel = property.listingType === "RENT" ? t("nav.rent") : t("card.sale");
   const placeParts = [property.areaName, placeName(locale, property.city), placeName(locale, property.district), placeName(locale, property.province)].filter(Boolean);
   const place = placeParts.filter((part, index) => part !== placeParts[index - 1]).join(", ");
   const price = formatMoney(property.price, property.currency, locale);
@@ -45,10 +47,10 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
     [t("property.ref"), property.slug],
     [t("form.category"), categoryName(locale, property.category)],
     [t("search.purpose"), purposeLabel],
-    [t("form.bedrooms"), property.bedrooms],
-    [t("form.bathrooms"), property.bathrooms],
+    [property.category.slug === "room-rent" ? t("form.rooms") : t("form.bedrooms"), property.bedrooms],
+    [property.category.slug === "room-rent" ? t("form.bathroomType") : t("form.bathrooms"), property.category.slug === "room-rent" ? (property.bathroomType === "ATTACHED" ? t("form.bathAttached") : property.bathroomType === "COMMON" ? t("form.bathCommon") : "") : property.bathrooms],
     [t("form.kitchens"), property.kitchens],
-    [t("form.size"), property.size],
+    [property.category.slug === "room-rent" ? t("form.roomSize") : t("form.size"), property.size],
     [t("form.floor"), property.floorNumber],
     [t("form.totalFloors"), property.totalFloors],
     [t("form.furnished"), property.furnished !== "NOT_APPLICABLE" ? t(`furnished.${property.furnished}`) : ""],
@@ -65,9 +67,9 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
   const ownerListings = await prisma.property.count({ where: { ...(await livePropertyWhere()), ownerId: property.ownerId } });
   const strip = [
     [t("form.category"), categoryName(locale, property.category)],
-    property.bedrooms != null ? [t("form.bedrooms"), String(property.bedrooms)] : null,
-    property.bathrooms != null ? [t("form.bathrooms"), String(property.bathrooms)] : null,
-    property.size ? [t("form.size"), property.size] : null,
+    property.bedrooms != null ? [property.category.slug === "room-rent" ? t("form.rooms") : t("form.bedrooms"), String(property.bedrooms)] : null,
+    property.category.slug === "room-rent" && property.bathroomType ? [t("form.bathroomType"), property.bathroomType === "ATTACHED" ? t("form.bathAttached") : t("form.bathCommon")] : property.bathrooms != null ? [t("form.bathrooms"), String(property.bathrooms)] : null,
+    property.size ? [property.category.slug === "room-rent" ? t("form.roomSize") : t("form.size"), property.size] : null,
     property.parking ? [t("card.parking"), t("common.yes")] : null,
     property.floorNumber != null ? [t("form.floor"), property.totalFloors ? `${property.floorNumber}/${property.totalFloors}` : String(property.floorNumber)] : null,
   ].filter((item): item is [string, string] => Boolean(item));
@@ -110,9 +112,9 @@ export default async function PropertyPage({ params }: { params: Promise<{ slug:
       {seo.schemaBreadcrumb && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(crumbs).replace(/</g, "\\u003c") }} />}
       <div className="mx-auto w-full max-w-[1240px]">
         <nav aria-label="Breadcrumb" className="flex min-w-0 flex-wrap items-center gap-2 text-sm text-muted">
-          <a href="/" className="hover:text-link">{t("nav.home")}</a>
+          <Link href="/" className="hover:text-link">{t("nav.home")}</Link>
           <span>/</span>
-          <a href="/properties" className="hover:text-link">{t("page.properties")}</a>
+          <Link href="/properties" className="hover:text-link">{t("page.properties")}</Link>
           <span>/</span>
           <a href={purposePath} className="hover:text-link">{purposeLabel}</a>
           <span>/</span>

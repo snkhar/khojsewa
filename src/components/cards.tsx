@@ -23,7 +23,15 @@ export function PropertyCard({ item, locale, month, beds, baths, parking, rentLa
       ? { border: `1px solid ${cards.buttonColor || "var(--brand)"}`, color: cards.buttonColor || "var(--brand)" }
       : { color: cards?.buttonColor || "var(--brand)" };
   const spec = (field: CardField) => {
-    if (field === "bedrooms" && item.bedrooms != null) return beds.replace("{count}", String(item.bedrooms));
+    if (field === "bedrooms" && item.bedrooms != null) {
+      const rooms = item.category.slug === "room-rent";
+      const template = rooms ? (locale === "en" ? "{count} room" : "{count} कोठा") : beds;
+      return template.replace("{count}", String(item.bedrooms));
+    }
+    if (field === "bathrooms" && item.category.slug === "room-rent" && item.bathroomType) {
+      if (item.bathroomType === "ATTACHED") return locale === "en" ? "Attached bath" : "संलग्न बाथरूम";
+      return locale === "en" ? "Common bath" : "साझा बाथरूम";
+    }
     if (field === "bathrooms" && item.bathrooms != null && baths) return baths.replace("{count}", String(item.bathrooms));
     if (field === "area" && item.size) return item.size;
     return "";
@@ -54,44 +62,47 @@ export function PropertyCard({ item, locale, month, beds, baths, parking, rentLa
   const body = (
     <>
       {on("image") && (
-        <div className="relative">
+        <div className="ks-card-photo relative">
           <PropertyImage src={item.coverUrl} alt={item.title} ratio={cards?.imageRatio || "16/10"} radius={cards?.imageRadius} mode={cards?.imageMode || "smart"} heightDesktop={cards?.imageHeightDesktop || 0} heightMobile={cards?.imageHeightMobile || 0} blur={cards?.imageBlur ?? 18} dim={cards?.imageDim ?? 38} fit={cards?.imageFit || "contain"} position={cards?.imagePosition || "center"} />
-          {on("badge") && <span className={`absolute left-3 top-3 z-20 rounded-full px-2.5 py-1 text-xs font-semibold ${sale ? "bg-[#f5c451] text-[#2a2108]" : "bg-[#14b8a6] text-[#04221c]"}`}>{sale ? saleLabel : rentLabel}</span>}
-          {statusLabel && <span className="absolute bottom-3 right-3 z-20"><StatusBadge status={item.status} label={statusLabel} /></span>}
-          {on("verified") && item.status === "APPROVED" && <span className="absolute bottom-3 left-3 z-20 rounded-full bg-[#123f34] px-2.5 py-1 text-xs font-semibold text-[#d9fff1]">{verifiedLabel}</span>}
+          {on("badge") && <span className={`ks-card-badge absolute left-2 top-2 z-20 rounded-full px-2 py-0.5 text-[10px] font-semibold sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-xs ${sale ? "bg-[#f5c451] text-[#2a2108]" : "bg-[#14b8a6] text-[#04221c]"}`}>{sale ? saleLabel : rentLabel}</span>}
+          {statusLabel && <span className="absolute bottom-2 right-2 z-20 sm:bottom-3 sm:right-3"><StatusBadge status={item.status} label={statusLabel} /></span>}
+          {on("verified") && item.status === "APPROVED" && <span className="absolute bottom-2 left-2 z-20 rounded-full bg-[#123f34] px-2 py-0.5 text-[10px] font-semibold text-[#d9fff1] sm:bottom-3 sm:left-3 sm:px-2.5 sm:py-1 sm:text-xs">{verifiedLabel}</span>}
         </div>
       )}
-      <div className="flex flex-1 flex-col gap-1.5" style={{ padding: cards?.padding || "1rem" }}>
-        {!on("image") && on("badge") && <span className={`w-fit rounded-full px-2.5 py-1 text-xs font-semibold ${sale ? "bg-[#f5c451] text-[#2a2108]" : "bg-[#14b8a6] text-[#04221c]"}`}>{sale ? saleLabel : rentLabel}</span>}
+      <div className="ks-card-body flex flex-1 flex-col gap-1" style={{ ["--ks-card-pad" as string]: cards?.padding || "1rem" }}>
+        {!on("image") && on("badge") && <span className={`w-fit rounded-full px-2 py-0.5 text-[10px] font-semibold sm:px-2.5 sm:py-1 sm:text-xs ${sale ? "bg-[#f5c451] text-[#2a2108]" : "bg-[#14b8a6] text-[#04221c]"}`}>{sale ? saleLabel : rentLabel}</span>}
         {statusLabel && !on("image") && <StatusBadge status={item.status} label={statusLabel} />}
-        {on("type") && <p className="text-xs font-medium uppercase tracking-wide text-muted">{categoryName(locale, item.category)}</p>}
-        {on("title") && <h3 className="ks-card-title line-clamp-2 font-semibold">{item.title}</h3>}
-        {on("location") && place && <p className="text-sm text-muted">{place}</p>}
+        {on("type") && <p className="ks-card-type truncate text-[10px] font-medium text-muted sm:text-xs sm:uppercase sm:tracking-wide">{categoryName(locale, item.category)}</p>}
+        {on("title") && <h3 className="ks-card-title line-clamp-2 min-h-[2.5em] font-semibold leading-snug">{item.title}</h3>}
+        {on("location") && place && <p className="ks-card-place truncate text-[11px] text-muted sm:text-sm">{place}</p>}
         {on("price") && (
-          <p className="ks-card-price pt-1 font-semibold" style={{ color: cards?.priceColor || "var(--brand)", fontSize: cards?.priceSize || undefined }}>
-            {formatMoney(item.price, item.currency, locale)}
-            {item.listingType === "RENT" && (!cards || cards.showRentPeriod) ? <span className="text-sm font-normal text-muted"> {month}</span> : null}
+          <p className="ks-card-price flex min-w-0 items-baseline gap-1 overflow-hidden pt-0.5 font-semibold leading-tight" style={{ color: cards?.priceColor || "var(--brand)", fontSize: cards?.priceSize || undefined }}>
+            <span className="truncate">{formatMoney(item.price, item.currency, locale)}</span>
+            {item.listingType === "RENT" && (!cards || cards.showRentPeriod) ? <span className="shrink-0 text-[10px] font-normal text-muted sm:text-sm">{month}</span> : null}
           </p>
         )}
         {(specs.length > 0 || (item.parking && !cards)) && (
-          <p className="flex flex-wrap gap-1.5 pt-1 text-xs text-muted">
-            {specs.map((specText) => <span key={specText} className="rounded-full bg-chip px-2 py-1">{specText}</span>)}
-            {item.parking && !cards ? <span className="rounded-full bg-chip px-2 py-1">{parking}</span> : null}
+          <p className="truncate text-[11px] text-muted sm:flex sm:flex-wrap sm:gap-1.5 sm:overflow-visible sm:pt-1 sm:text-xs">
+            <span className="sm:hidden">{[...specs, item.parking && !cards ? parking : ""].filter(Boolean).join(" · ")}</span>
+            <span className="hidden sm:contents">
+              {specs.map((specText) => <span key={specText} className="rounded-full bg-chip px-2 py-1">{specText}</span>)}
+              {item.parking && !cards ? <span className="rounded-full bg-chip px-2 py-1">{parking}</span> : null}
+            </span>
           </p>
         )}
-        {on("posted") && item.createdAt && <p className="text-xs text-muted">{formatDate(item.createdAt, locale)}</p>}
-        {on("button") && !closed && <p className="mt-auto w-fit pt-3 text-sm font-medium" style={{ ...buttonStyle, fontSize: "var(--ks-button, 0.875rem)", borderRadius: cards?.buttonStyle === "text" ? undefined : "999px", padding: cards?.buttonStyle === "text" ? undefined : "0.4rem 0.8rem" }}>{buttonText}</p>}
+        {on("posted") && item.createdAt && <p className="text-[10px] text-muted sm:text-xs">{formatDate(item.createdAt, locale)}</p>}
+        {on("button") && !closed && <p className="mt-auto hidden w-fit pt-3 text-sm font-medium sm:block" style={{ ...buttonStyle, fontSize: "var(--ks-button, 0.875rem)", borderRadius: cards?.buttonStyle === "text" ? undefined : "999px", padding: cards?.buttonStyle === "text" ? undefined : "0.4rem 0.8rem" }}>{buttonText}</p>}
       </div>
     </>
   );
   return (
     <article
-      className={`ks-card relative flex h-full flex-col overflow-hidden ${cards?.style === "outline" ? "bg-transparent" : ""}`}
+      className={`ks-card ks-property-card relative flex h-full flex-col overflow-hidden ${cards?.style === "outline" ? "bg-transparent" : ""}`}
       style={cards ? { background: cards.style === "outline" ? "transparent" : cards.background || undefined, borderColor: cards.border || undefined, borderRadius: cards.radius, boxShadow: shadow } : undefined}
     >
       {item.sponsoredId && <Impression id={item.sponsoredId} />}
       {closed ? <div className="flex h-full flex-col opacity-80">{body}</div> : <TrackLink href={`/property/${item.slug}`} sponsoredId={item.sponsoredId} className="flex h-full flex-col">{body}</TrackLink>}
-      <div className="pointer-events-auto absolute right-3 top-3 z-40">
+      <div className="ks-card-save pointer-events-auto absolute right-2 top-2 z-40 sm:right-3 sm:top-3">
         <FavoriteButton propertyId={item.id} saved={saved} signedIn={signedIn} compact />
       </div>
     </article>
@@ -128,7 +139,7 @@ export function PostCard({ item, locale, typeLabel, sponsored }: { item: CardPos
       <TrackLink href={`/offers/${item.slug}`} sponsoredId={item.sponsoredId} className="flex h-full flex-col">
         <div className="relative h-40 bg-[#e7efe9]">
           {item.coverUrl ? <img src={item.coverUrl} alt="" className="h-full w-full object-cover" loading="lazy" /> : <ImageFallback />}
-          <span className="absolute left-3 top-3 rounded-full bg-white px-2.5 py-1 text-xs font-medium">{typeLabel}</span>
+          <span className="ks-offer-type absolute left-3 top-3 z-10 rounded-full px-2.5 py-1 text-xs font-semibold">{typeLabel}</span>
           {item.isSponsored && <span className="absolute right-3 top-3 rounded-full bg-sponsored px-2.5 py-1 text-xs font-medium text-sponsored-ink">{sponsored}</span>}
         </div>
         <div className="flex flex-1 flex-col gap-1 p-4">

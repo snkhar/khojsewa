@@ -6,6 +6,7 @@ import { prisma } from "@/lib/prisma";
 import { listPropertyCategories } from "@/server/catalog";
 import { StatusBadge, Pager } from "@/components/cards";
 import { ReviewActions } from "@/components/review-actions";
+import { BulkCheck, BulkScope } from "@/components/bulk-actions";
 import { DeleteListingButton } from "@/components/listing-actions";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { ListingStatus, ListingType } from "@prisma/client";
@@ -35,7 +36,7 @@ export default async function AdminProperties({ searchParams }: { searchParams: 
         <select name="type" defaultValue={params.type || ""} className="rounded-2xl border border-line bg-surface px-3 py-2 text-sm">
           <option value="">{t("common.all")}</option>
           <option value="RENT">{t("nav.rent")}</option>
-          <option value="SALE">{t("nav.buy")}</option>
+          <option value="SALE">{t("card.sale")}</option>
         </select>
         <select name="category" defaultValue={params.category || ""} className="rounded-2xl border border-line bg-surface px-3 py-2 text-sm">
           <option value="">{t("common.all")}</option>
@@ -48,12 +49,27 @@ export default async function AdminProperties({ searchParams }: { searchParams: 
         <Link className="rounded-full bg-chip px-3 py-1" href="/admin/properties">{t("common.all")}</Link>
         {statuses.map((item) => <Link key={item} className={`rounded-full px-3 py-1 ${status === item ? "bg-brand text-on-brand" : "bg-chip"}`} href={`/admin/properties?status=${item}`}>{t(`status.${item}`)}</Link>)}
       </div>
+      <BulkScope
+        kind="property"
+        ids={result.items.map((item) => item.id)}
+        actions={[
+          { id: "approve", label: t("admin.approve") },
+          { id: "reject", label: t("admin.reject"), reason: true },
+          { id: "request_info", label: t("admin.requestInfo"), reason: true },
+          { id: "suspend", label: t("admin.suspend"), reason: true },
+          { id: "restore", label: t("admin.restore") },
+          { id: "expire", label: t("admin.expire") },
+          { id: "feature", label: t("admin.feature") },
+          { id: "unfeature", label: t("admin.unfeature") },
+        ]}
+      >
       <div className="mt-4 grid gap-3">
         {result.items.map((item) => {
           const owner = ownerOf.get(item.id);
           return (
             <article key={item.id} className="rounded-3xl border border-line bg-surface p-4">
               <div className="flex gap-3">
+                <BulkCheck id={item.id} />
                 {item.coverUrl ? <img src={item.coverUrl} alt="" className="h-16 w-20 shrink-0 rounded-xl object-cover" /> : <span className="grid h-16 w-20 shrink-0 place-items-center rounded-xl bg-chip text-xs text-muted">—</span>}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{item.title}</h2><StatusBadge status={item.status} label={t(`status.${item.status}`)} /></div>
@@ -75,6 +91,7 @@ export default async function AdminProperties({ searchParams }: { searchParams: 
         })}
         {!result.items.length && <p className="text-sm text-muted">{t("empty.results")}</p>}
       </div>
+      </BulkScope>
       <Pager page={result.page} pageCount={result.pageCount} path="/admin/properties" params={params} />
     </div>
   );

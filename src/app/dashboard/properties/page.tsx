@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getI18n } from "@/server/current-user";
 import { listProperties } from "@/server/properties";
 import { formatPlatformDate, listingTerms, remainingDays } from "@/server/listing-term";
+import { durationUnlocks } from "@/server/listing-unlock";
 import { EmptyNote, StatusBadge } from "@/components/cards";
 import { DeleteListingButton } from "@/components/listing-actions";
 import { RenewListing } from "@/components/renew-listing";
@@ -15,6 +16,7 @@ export default async function MyProperties({ searchParams }: { searchParams: Pro
   const { user, t, locale } = await getI18n();
   if (!user) redirect("/login");
   const terms = await listingTerms();
+  const unlocks = await durationUnlocks(user.id);
   const now = new Date();
   const bucket = buckets.includes(params.bucket as (typeof buckets)[number]) ? (params.bucket as (typeof buckets)[number]) : "active";
   const result = await listProperties({ ownerId: user.id, publicOnly: false, pageSize: 100 });
@@ -81,10 +83,10 @@ export default async function MyProperties({ searchParams }: { searchParams: Pro
                 <Link className="text-brand" href={`/dashboard/properties/${item.id}/edit`}>{t("common.edit")}</Link>
                 {item.status === "APPROVED" && left != null && left > 0 && <Link className="text-brand" href={`/property/${item.slug}`}>{t("common.view")}</Link>}
                 {item.status === "APPROVED" && (left == null || left > 0) && (
-                  <RenewListing id={item.id} title={item.title} priceLabel={priceLabel} place={place} durations={terms.durations} defaultDays={item.durationDays && terms.durations.includes(item.durationDays) ? item.durationDays : terms.defaultDays} serverNow={now.toISOString()} timeZone={terms.timezone} label={t("dash.extend")} />
+                  <RenewListing id={item.id} title={item.title} priceLabel={priceLabel} place={place} durations={terms.durations} defaultDays={item.durationDays && terms.durations.includes(item.durationDays) ? item.durationDays : terms.defaultDays} serverNow={now.toISOString()} timeZone={terms.timezone} label={t("dash.extend")} unlocks={unlocks} />
                 )}
                 {(item.status === "EXPIRED" || (item.status === "APPROVED" && left != null && left <= 0)) && (
-                  <RenewListing id={item.id} title={item.title} priceLabel={priceLabel} place={place} durations={terms.durations} defaultDays={terms.defaultDays} serverNow={now.toISOString()} timeZone={terms.timezone} label={t("dash.renew")} />
+                  <RenewListing id={item.id} title={item.title} priceLabel={priceLabel} place={place} durations={terms.durations} defaultDays={terms.defaultDays} serverNow={now.toISOString()} timeZone={terms.timezone} label={t("dash.renew")} unlocks={unlocks} />
                 )}
                 <DeleteListingButton endpoint={`/api/properties/${item.id}`} />
               </div>

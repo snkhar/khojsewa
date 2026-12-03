@@ -18,17 +18,18 @@ export function LocationFields({
   const [districts, setDistricts] = useState<Location[]>([]);
   const [cities, setCities] = useState<Location[]>([]);
 
+  const keep = [value.provinceId, value.districtId, value.cityId].filter(Boolean).join(",");
   useEffect(() => {
-    fetch("/api/locations").then((response) => response.json()).then((data) => setProvinces(data.locations ?? []));
-  }, []);
+    fetch(`/api/locations${keep ? `?keep=${encodeURIComponent(keep)}` : ""}`).then((response) => response.json()).then((data) => setProvinces(data.locations ?? []));
+  }, [keep]);
   useEffect(() => {
     if (!value.provinceId) return setDistricts([]);
-    fetch(`/api/locations?parentId=${value.provinceId}`).then((response) => response.json()).then((data) => setDistricts(data.locations ?? []));
-  }, [value.provinceId]);
+    fetch(`/api/locations?parentId=${value.provinceId}${keep ? `&keep=${encodeURIComponent(keep)}` : ""}`).then((response) => response.json()).then((data) => setDistricts(data.locations ?? []));
+  }, [value.provinceId, keep]);
   useEffect(() => {
     if (!value.districtId) return setCities([]);
-    fetch(`/api/locations?parentId=${value.districtId}`).then((response) => response.json()).then((data) => setCities(data.locations ?? []));
-  }, [value.districtId]);
+    fetch(`/api/locations?parentId=${value.districtId}${keep ? `&keep=${encodeURIComponent(keep)}` : ""}`).then((response) => response.json()).then((data) => setCities(data.locations ?? []));
+  }, [value.districtId, keep]);
 
   const selectClass = "w-full rounded-2xl border border-line bg-bg px-3 py-2.5";
   return (

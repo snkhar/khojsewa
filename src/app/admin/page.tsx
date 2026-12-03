@@ -105,7 +105,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <LineChart title={t("admin.growthProperties")} rows={charts.propertyGrowth} empty={t("empty.results")} />
-        <DonutChart title={t("admin.rentSale")} rows={charts.types.map((row) => ({ label: row.label === "RENT" ? t("nav.rent") : t("nav.buy"), count: row.count }))} empty={t("empty.results")} />
+        <DonutChart title={t("admin.rentSale")} rows={charts.types.map((row) => ({ label: row.label === "RENT" ? t("nav.rent") : t("card.sale"), count: row.count }))} empty={t("empty.results")} />
         <DonutChart title={t("admin.statusMix")} rows={charts.statuses.map((row) => ({ label: t(`status.${row.label}`), count: row.count }))} empty={t("empty.results")} />
         <LineChart title={t("admin.growthUsers")} rows={charts.userGrowth} empty={t("empty.results")} />
         <BarChart title={t("admin.byCategory")} rows={charts.categories} empty={t("empty.results")} />
@@ -125,7 +125,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
               <Link key={item.id} href={`/admin/properties/${item.id}`} className="ks-card group overflow-hidden">
                 <div className="relative h-40 overflow-hidden bg-chip">
                   {image ? <img src={image} alt="" className="h-full w-full object-cover transition duration-300 group-hover:scale-105" /> : <span className="grid h-full place-items-center text-sm font-semibold text-muted">KhojSewa</span>}
-                  <span className="absolute left-3 top-3 rounded-full bg-[#07111f]/75 px-2 py-1 text-xs text-white">{item.listingType === "RENT" ? t("nav.rent") : t("nav.buy")}</span>
+                  <span className="absolute left-3 top-3 rounded-full bg-[#07111f]/75 px-2 py-1 text-xs text-white">{item.listingType === "RENT" ? t("nav.rent") : t("card.sale")}</span>
                 </div>
                 <div className="space-y-1 p-3">
                   <div className="flex items-start justify-between gap-2">

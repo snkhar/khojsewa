@@ -10,8 +10,11 @@ import { audit } from "@/server/audit";
 import { notify, notifyAdmins } from "@/server/notify";
 import { getAllSettings } from "@/server/settings";
 import { nextOwnerStatus, parseDate } from "@/server/workflow";
+import { fitPropertyDetails } from "@/lib/property-fields";
 import { expireIfDue } from "@/server/expire";
 import { addDays, assertDuration, listingTerms, livePropertyWhere, pastDue, endOfPlatformDay } from "@/server/listing-term";
+import { listedLocationIds, visibleLocationIds } from "@/server/catalog";
+import { chargeDuration, consumeUnlock, isPaidDuration } from "@/server/listing-unlock";
 import { localizedCopy } from "@/server/listing-copy";
 import { storeListingCopy } from "@/server/translate-listing";
 import { getLocale } from "@/server/current-user";
@@ -101,6 +104,7 @@ export function toPropertyCard(row: Row, sponsoredId: string | null = null, loca
     negotiable: row.negotiable,
     bedrooms: row.bedrooms,
     bathrooms: row.bathrooms,
+    bathroomType: row.bathroomType === "ATTACHED" || row.bathroomType === "COMMON" ? row.bathroomType : null,
     parking: row.parking,
     furnished: row.furnished,
     size: row.size,
@@ -219,9 +223,21 @@ export async function listProperties(filters: PropertyFilters) {
   if (filters.ownerId) where.ownerId = filters.ownerId;
   if (filters.listingType) where.listingType = filters.listingType;
   if (filters.category) where.category = { slug: filters.category };
-  if (filters.provinceId) where.provinceId = filters.provinceId;
-  if (filters.districtId) where.districtId = filters.districtId;
-  if (filters.cityId) where.cityId = filters.cityId;
+  const selected = await listedLocationIds();
+  const visible = await visibleLocationIds();
+  const allowed = (id?: string) => Boolean(id) && (!visible || visible.has(id as string));
+  if (filters.provinceId) where.provinceId = allowed(filters.provinceId) ? filters.provinceId : "none";
+  if (filters.districtId) where.districtId = allowed(filters.districtId) ? filters.districtId : "none";
+  if (filters.cityId) where.cityId = allowed(filters.cityId) ? filters.cityId : "none";
+  if (selected && (filters.provinceId || filters.districtId) && !filters.cityId) {
+    where.AND = [...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []), {
+      OR: [
+        { cityId: { in: selected.length ? selected : ["none"] } },
+        { districtId: { in: selected.length ? selected : ["none"] } },
+        { provinceId: { in: selected.length ? selected : ["none"] } },
+      ],
+    }];
+  }
   if (filters.featured) where.isFeatured = true;
   if (filters.parking) where.parking = true;
   if (filters.bedrooms != null) where.bedrooms = { gte: filters.bedrooms };
@@ -253,12 +269,9 @@ export async function listProperties(filters: PropertyFilters) {
         { areaName: { contains: q } },
         { areaNameEn: { contains: q } },
         { areaNameNe: { contains: q } },
-        { city: { name: { contains: q } } },
-        { city: { nameNe: { contains: q } } },
-        { district: { name: { contains: q } } },
-        { district: { nameNe: { contains: q } } },
-        { province: { name: { contains: q } } },
-        { province: { nameNe: { contains: q } } },
+        { city: placeMatch(q, selected) },
+        { district: placeMatch(q, selected) },
+        { province: placeMatch(q, selected) },
         { category: { nameEn: { contains: q } } },
         { category: { nameNe: { contains: q } } },
         ...(filters.publicOnly === false ? [
@@ -316,6 +329,12 @@ export async function listProperties(filters: PropertyFilters) {
   };
 }
 
+function placeMatch(q: string, ids: string[] | null): Prisma.LocationWhereInput {
+  const name: Prisma.LocationWhereInput = { OR: [{ name: { contains: q } }, { nameNe: { contains: q } }] };
+  if (!ids) return name;
+  return { AND: [name, { id: { in: ids.length ? ids : ["none"] } }] };
+}
+
 async function resolvePin(cityId?: string | null, latitude?: number | null, longitude?: number | null) {
   if (latitude != null && longitude != null) return { latitude, longitude, exactLocation: true };
   if (cityId) {
@@ -341,6 +360,18 @@ export async function createProperty(actor: SessionUser, raw: unknown) {
   const input = parseBody(propertySchema, raw);
   const category = await prisma.propertyCategory.findFirst({ where: { id: input.categoryId, isActive: true } });
   if (!category) throw new AppError(422, "Choose a valid category", "VALIDATION");
+  if (category.defaultType && category.defaultType !== input.listingType) throw new AppError(422, "This category does not match the listing type", "VALIDATION");
+  const details = fitPropertyDetails(category.slug, {
+    bedrooms: input.bedrooms ?? null,
+    bathrooms: input.bathrooms ?? null,
+    kitchens: input.kitchens ?? null,
+    floorNumber: input.floorNumber ?? null,
+    totalFloors: input.totalFloors ?? null,
+    parking: Boolean(input.parking),
+    furnished: input.furnished ?? "NOT_APPLICABLE",
+    size: input.size ?? null,
+    availableFrom: parseDate(input.availableFrom),
+  });
   const settings = await getAllSettings();
   const terms = await listingTerms();
   const durationDays = input.durationDays ?? terms.defaultDays;
@@ -364,15 +395,8 @@ export async function createProperty(actor: SessionUser, raw: unknown) {
       areaName: input.areaName,
       address: input.address,
       ...pin,
-      bedrooms: input.bedrooms ?? null,
-      bathrooms: input.bathrooms ?? null,
-      kitchens: input.kitchens ?? null,
-      floorNumber: input.floorNumber ?? null,
-      totalFloors: input.totalFloors ?? null,
-      parking: input.parking,
-      furnished: input.furnished ?? "NOT_APPLICABLE",
-      size: input.size,
-      availableFrom: parseDate(input.availableFrom),
+      ...details,
+      bathroomType: category.slug === "room-rent" && (input.bathroomType === "ATTACHED" || input.bathroomType === "COMMON") ? input.bathroomType : null,
       ownerName: input.ownerName,
       contactPhone: input.contactPhone,
       whatsapp: input.whatsapp,
@@ -384,6 +408,12 @@ export async function createProperty(actor: SessionUser, raw: unknown) {
     },
     include,
   });
+  try {
+    await chargeDuration(user.id, durationDays, row.id, null, input.intent, user.permissions.includes("properties.review"));
+  } catch (error) {
+    await prisma.property.delete({ where: { id: row.id } }).catch(() => undefined);
+    throw error;
+  }
   if (status === "PENDING") {
     await notify(user.id, { type: "listing_submitted", titleKey: "notify.listingSubmitted.title", bodyKey: "notify.listingSubmitted.body", vars: { title: row.title }, link: "/dashboard/properties" });
     await notifyAdmins({ type: "listing_review", titleKey: "notify.adminListing.title", bodyKey: "notify.adminListing.body", vars: { name: user.name, title: row.title }, link: `/admin/properties/${row.id}` });
@@ -403,6 +433,18 @@ export async function updateProperty(actor: SessionUser, id: string, raw: unknow
   ownsOrStaff(user, existing.ownerId, "properties.review");
   const category = await prisma.propertyCategory.findFirst({ where: { id: input.categoryId, isActive: true } });
   if (!category) throw new AppError(422, "Choose a valid category", "VALIDATION");
+  if (category.defaultType && category.defaultType !== input.listingType) throw new AppError(422, "This category does not match the listing type", "VALIDATION");
+  const details = fitPropertyDetails(category.slug, {
+    bedrooms: input.bedrooms ?? null,
+    bathrooms: input.bathrooms ?? null,
+    kitchens: input.kitchens ?? null,
+    floorNumber: input.floorNumber ?? null,
+    totalFloors: input.totalFloors ?? null,
+    parking: Boolean(input.parking),
+    furnished: input.furnished ?? "NOT_APPLICABLE",
+    size: input.size ?? null,
+    availableFrom: parseDate(input.availableFrom),
+  });
   const status = nextOwnerStatus(existing.status, input.intent, staff);
   const terms = await listingTerms();
   const durationDays = input.durationDays ?? existing.durationDays ?? terms.defaultDays;
@@ -423,15 +465,8 @@ export async function updateProperty(actor: SessionUser, id: string, raw: unknow
       areaName: input.areaName,
       address: input.address,
       ...pin,
-      bedrooms: input.bedrooms ?? null,
-      bathrooms: input.bathrooms ?? null,
-      kitchens: input.kitchens ?? null,
-      floorNumber: input.floorNumber ?? null,
-      totalFloors: input.totalFloors ?? null,
-      parking: input.parking,
-      furnished: input.furnished ?? "NOT_APPLICABLE",
-      size: input.size,
-      availableFrom: parseDate(input.availableFrom),
+      ...details,
+      bathroomType: category.slug === "room-rent" && (input.bathroomType === "ATTACHED" || input.bathroomType === "COMMON") ? input.bathroomType : null,
       ownerName: input.ownerName,
       contactPhone: input.contactPhone,
       whatsapp: input.whatsapp,
@@ -469,6 +504,12 @@ export async function updateProperty(actor: SessionUser, id: string, raw: unknow
     });
   } else if (input.title !== existing.title || input.description !== existing.description || (input.areaName || "") !== (existing.areaName || "")) {
     await storeListingCopy(id, { title: input.title, description: input.description, areaName: input.areaName }, locale).catch(() => undefined);
+  }
+  try {
+    await chargeDuration(user.id, durationDays, id, existing.durationDays, input.intent, staff);
+  } catch (error) {
+    await prisma.property.update({ where: { id }, data: { durationDays: existing.durationDays } }).catch(() => undefined);
+    throw error;
   }
   const fresh = await prisma.property.findUniqueOrThrow({ where: { id }, include });
   return toPropertyDetail(fresh, user, null, true, locale);
@@ -699,7 +740,12 @@ export async function renewProperty(actor: SessionUser, id: string, raw: unknown
     throw new AppError(400, "This listing cannot be renewed", "VALIDATION");
   }
   const now = new Date();
-  const result = await prisma.$transaction(async (tx) => {
+  const waiting = await prisma.propertyRenewal.findFirst({ where: { propertyId: id, outcome: "pending" } });
+  if (waiting) throw new AppError(409, "A renewal is already waiting for approval", "CONFLICT");
+  const consumedId = (await isPaidDuration(input.durationDays)) ? await consumeUnlock(user.id, input.durationDays, id) : null;
+  let result: { row: Row; fresh: boolean };
+  try {
+  result = await prisma.$transaction(async (tx) => {
     const current = await tx.property.findFirst({ where: { id, deletedAt: null, ownerId: user.id } });
     if (!current) throw new AppError(404, "Not found", "NOT_FOUND");
     if (current.status === "REJECTED" || current.status === "SUSPENDED" || current.status === "DRAFT") {
@@ -747,6 +793,10 @@ export async function renewProperty(actor: SessionUser, id: string, raw: unknown
     });
     return { row: await tx.property.findFirstOrThrow({ where: { id }, include }), fresh: true };
   });
+  } catch (error) {
+    if (consumedId) await prisma.listingUnlockRequest.update({ where: { id: consumedId }, data: { status: "APPROVED", propertyId: null } }).catch(() => undefined);
+    throw error;
+  }
   const renewed = result.row;
   if (result.fresh && renewed.status === "PENDING") {
     await notify(user.id, { type: "listing_submitted", titleKey: "notify.listingSubmitted.title", bodyKey: "notify.listingSubmitted.body", vars: { title: renewed.title }, link: "/dashboard/properties" });

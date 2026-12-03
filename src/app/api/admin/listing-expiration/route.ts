@@ -12,6 +12,13 @@ const settingsSchema = z.object({
   maxDays: z.number().int().min(1).max(365),
   renewalApproval: z.boolean(),
   warningDays: z.array(z.number().int().min(1).max(60)).min(1),
+  plans: z.array(z.object({
+    days: z.number().int().min(1).max(365),
+    tier: z.enum(["free", "premium"]),
+    amount: z.number().min(0).max(10000000).optional(),
+  })).min(1).max(12).optional(),
+  price60: z.number().min(0).max(10000000).optional(),
+  price90: z.number().min(0).max(10000000).optional(),
 });
 
 const extendSchema = z.object({

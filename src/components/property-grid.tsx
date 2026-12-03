@@ -58,7 +58,7 @@ export function PropertyGrid({
   const columns = band === "mobile" ? cards.columnsMobile : band === "tablet" ? cards.columnsTablet : cards.columnsDesktop;
   const saved = new Set(savedIds);
   return (
-    <div className="grid" style={{ gap: cards.gap, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
+    <div className="grid items-stretch" style={{ gap: band === "mobile" ? "0.65rem" : cards.gap, gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` }}>
       {items.map((item) => (
         <PropertyCard key={item.id} item={item} locale={locale} month={month} beds={beds} baths={baths} parking={parking} rentLabel={rentLabel} saleLabel={saleLabel} viewLabel={viewLabel} verifiedLabel={verifiedLabel} saved={saved.has(item.id)} signedIn={signedIn} cards={cards} />
       ))}

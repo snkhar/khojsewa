@@ -16,23 +16,77 @@ export async function listBusinessCategories() {
   return prisma.businessCategory.findMany({ where: { isActive: true }, orderBy: { sortOrder: "asc" } });
 }
 
-export async function listLocations(parentId?: string | null) {
+const listedKey = "listed_location_ids";
+
+export async function listedLocationIds() {
+  const row = await prisma.platformSetting.findUnique({ where: { key: listedKey } });
+  if (!row) return null;
+  try {
+    const parsed = JSON.parse(row.value) as unknown;
+    if (!Array.isArray(parsed)) return null;
+    return [...new Set(parsed.filter((id): id is string => typeof id === "string" && id.length > 0))];
+  } catch {
+    return null;
+  }
+}
+
+export async function visibleLocationIds() {
+  const selected = await listedLocationIds();
+  if (!selected) return null;
+  if (!selected.length) return new Set<string>();
+  const rows = await prisma.location.findMany({
+    where: { id: { in: selected } },
+    select: { id: true, parentId: true, parent: { select: { parentId: true } } },
+  });
+  const ids = new Set<string>();
+  for (const row of rows) {
+    ids.add(row.id);
+    if (row.parentId) ids.add(row.parentId);
+    if (row.parent?.parentId) ids.add(row.parent.parentId);
+  }
+  return ids;
+}
+
+export async function setListedLocations(actor: SessionUser, ids: string[]) {
+  requirePermission(actor, "locations.manage");
+  const unique = [...new Set(ids.filter((id) => typeof id === "string"))].slice(0, 1000);
+  const found = unique.length ? await prisma.location.findMany({ where: { id: { in: unique } }, select: { id: true } }) : [];
+  const allowed = found.map((row) => row.id);
+  await prisma.platformSetting.upsert({
+    where: { key: listedKey },
+    update: { value: JSON.stringify(allowed) },
+    create: { key: listedKey, value: JSON.stringify(allowed) },
+  });
+  await audit(actor.id, "location.select", "platform_setting", listedKey, { count: allowed.length });
+  return allowed;
+}
+
+export async function listLocations(parentId?: string | null, keep: string[] = []) {
+  const visible = await visibleLocationIds();
+  const ids = visible ? [...new Set([...visible, ...keep])] : null;
   return prisma.location.findMany({
-    where: { parentId: parentId ? parentId : null },
+    where: { parentId: parentId ? parentId : null, ...(ids ? { id: { in: ids.length ? ids : ["none"] } } : {}) },
     orderBy: { name: "asc" },
   });
 }
 
 export async function searchLocations() {
+  const visible = await visibleLocationIds();
   return prisma.location.findMany({
+    where: visible ? { id: { in: visible.size ? [...visible] : ["none"] } } : {},
     select: { id: true, parentId: true, name: true, nameNe: true, type: true },
     orderBy: { name: "asc" },
   });
 }
 
 export async function listingAreas() {
+  const selected = await listedLocationIds();
   const rows = await prisma.property.findMany({
-    where: { ...(await livePropertyWhere()), areaName: { not: null }, cityId: { not: null } },
+    where: {
+      ...(await livePropertyWhere()),
+      areaName: { not: null },
+      cityId: selected ? { in: selected.length ? selected : ["none"] } : { not: null },
+    },
     select: { cityId: true, areaName: true },
     take: 300,
   });
@@ -63,8 +117,9 @@ export async function busiestCities(limit = 6) {
 }
 
 export async function cityChoices() {
+  const selected = await listedLocationIds();
   const cities = await prisma.location.findMany({
-    where: { type: "city" },
+    where: { type: "city", ...(selected ? { id: { in: selected.length ? selected : ["none"] } } : {}) },
     include: { parent: { include: { parent: true } } },
     orderBy: { name: "asc" },
   });
@@ -129,6 +184,13 @@ export async function saveLocation(actor: SessionUser, input: { name: string; na
       longitude: input.longitude ?? null,
     },
   });
+  const listed = await listedLocationIds();
+  if (listed) {
+    await prisma.platformSetting.update({
+      where: { key: listedKey },
+      data: { value: JSON.stringify([...listed, row.id]) },
+    });
+  }
   await audit(actor.id, "location.create", "location", row.id);
   return row;
 }

@@ -18,7 +18,7 @@ export default async function AdminPropertyPage({ params }: { params: Promise<{ 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3"><ReviewActions endpoint={`/api/properties/${property.id}/review`} featured /><DeleteListingButton endpoint={`/api/properties/${property.id}`} redirectTo="/admin/properties" /></div>
-      <PropertyForm mode="edit" categories={categories} initial={property} durations={terms.durations} defaultDays={terms.defaultDays} serverNow={new Date().toISOString()} timeZone={terms.timezone} />
+      <PropertyForm mode="edit" categories={categories} initial={property} durations={terms.durations} defaultDays={terms.defaultDays} serverNow={new Date().toISOString()} timeZone={terms.timezone} bypassUnlock />
     </div>
   );
 }

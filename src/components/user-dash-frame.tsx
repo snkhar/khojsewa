@@ -23,7 +23,7 @@ export function UserDashFrame({
   logo?: string | null;
   homeLabel: string;
   items: Item[];
-  profile: { name: string; email: string; avatarUrl: string | null; statusLabel: string };
+  profile: { name: string; email: string; avatarUrl: string | null; statusLabel: string; href: string };
   year: number;
   children: React.ReactNode;
 }) {
@@ -126,7 +126,7 @@ export function UserDashFrame({
         </nav>
         <div className="mt-4"><LogoutButton /></div>
       </aside>
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 pb-24 md:pb-0">
         <header className="sticky top-0 z-20 flex items-center gap-2 border-b border-line bg-surface/90 px-3 py-2 backdrop-blur">
           <button type="button" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line lg:hidden" aria-label={t("nav.menu")} onClick={() => setOpen(true)}>☰</button>
           <Link href="/" className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-line sm:hidden" aria-label={homeLabel}><NavIcon name="home" /></Link>
@@ -138,7 +138,7 @@ export function UserDashFrame({
               <button type="button" className={`rounded-full px-2 py-1 ${locale === "en" ? "bg-brand text-on-brand" : ""}`} onClick={() => setLocale("en")}>EN</button>
               <button type="button" className={`rounded-full px-2 py-1 ${locale === "ne" ? "bg-brand text-on-brand" : ""}`} onClick={() => setLocale("ne")}>NP</button>
             </div>
-            <Link href="/dashboard/settings" aria-label={profile.name}><UserAvatar name={profile.name} url={profile.avatarUrl} size={36} /></Link>
+            <Link href={profile.href} aria-label={profile.name}><UserAvatar name={profile.name} url={profile.avatarUrl} size={36} /></Link>
           </div>
         </header>
         <main className="px-3 py-4 sm:px-5">{children}</main>

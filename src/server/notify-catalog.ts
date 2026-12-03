@@ -1,3 +1,5 @@
+import { siteUrl } from "@/lib/site-url";
+
 export type ChannelPrefs = { inApp: boolean; email: boolean; sms: boolean };
 
 export type NotifyEvent = {
@@ -93,7 +95,7 @@ export function categoryForType(type: string) {
 export function templateVarsFromNotice(vars: Record<string, string | number> | undefined, link?: string) {
   const source = vars || {};
   const text = (key: string) => (source[key] == null ? "" : String(source[key]));
-  const site = (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  const site = siteUrl();
   const path = link && link.startsWith("/") ? `${site}${link}` : "";
   return {
     user_name: text("name") || text("user_name"),

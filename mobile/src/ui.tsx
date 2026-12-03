@@ -38,20 +38,34 @@ export function BtnSecondary({ label, onPress, disabled }: { label: string; onPr
   );
 }
 
-export function Field({ value, onChange, placeholder, keyboard, secure, multiline }: { value: string; onChange: (value: string) => void; placeholder: string; keyboard?: "default" | "numeric" | "email-address" | "phone-pad"; secure?: boolean; multiline?: boolean }) {
+export function Field({ value, onChange, placeholder, keyboard, secure, multiline, hint, maxLength, locale }: { value: string; onChange: (value: string) => void; placeholder: string; keyboard?: "default" | "numeric" | "email-address" | "phone-pad"; secure?: boolean; multiline?: boolean; hint?: string; maxLength?: number; locale?: "ne" | "en" }) {
+  const [shown, setShown] = useState(false);
+  const reveal = locale === "ne" ? "देखाउनुहोस्" : "Show";
+  const hide = locale === "ne" ? "लुकाउनुहोस्" : "Hide";
   return (
-    <TextInput
-      value={value}
-      onChangeText={onChange}
-      placeholder={placeholder}
-      placeholderTextColor={theme.muted}
-      keyboardType={keyboard || "default"}
-      secureTextEntry={secure}
-      autoCapitalize={keyboard === "email-address" || secure ? "none" : "sentences"}
-      autoCorrect={false}
-      multiline={multiline}
-      style={[styles.input, multiline && styles.area]}
-    />
+    <View style={styles.fieldWrap}>
+      <View>
+        <TextInput
+          value={value}
+          onChangeText={onChange}
+          placeholder={placeholder}
+          placeholderTextColor={theme.muted}
+          keyboardType={keyboard || "default"}
+          secureTextEntry={Boolean(secure) && !shown}
+          autoCapitalize={keyboard === "email-address" || secure ? "none" : "sentences"}
+          autoCorrect={false}
+          multiline={multiline}
+          maxLength={maxLength}
+          style={[styles.input, multiline && styles.area, secure && styles.secret]}
+        />
+        {secure ? (
+          <Pressable accessibilityRole="button" accessibilityLabel={shown ? hide : reveal} onPress={() => setShown((current) => !current)} style={styles.eye}>
+            <Text style={styles.eyeMark}>{shown ? "🙈" : "👁"}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+    </View>
   );
 }
 
@@ -157,7 +171,12 @@ const styles = StyleSheet.create({
   secondary: { borderWidth: 1, borderColor: theme.line, borderRadius: 999, minHeight: theme.touch, paddingHorizontal: 16, alignItems: "center", justifyContent: "center", backgroundColor: theme.card },
   secondaryText: { color: theme.ink, fontWeight: "700" },
   disabled: { opacity: 0.55 },
+  fieldWrap: { gap: 4 },
   input: { backgroundColor: theme.card, borderWidth: 1, borderColor: theme.line, borderRadius: 14, paddingHorizontal: 14, minHeight: theme.touch, color: theme.ink },
+  secret: { paddingRight: 52 },
+  eye: { position: "absolute", right: 4, top: 4, width: 40, height: 40, alignItems: "center", justifyContent: "center" },
+  eyeMark: { fontSize: 18 },
+  hint: { color: theme.muted, fontSize: 12, lineHeight: 16 },
   area: { minHeight: 96, paddingVertical: 12, textAlignVertical: "top" },
   chip: { borderRadius: 999, minHeight: 36, paddingHorizontal: 14, alignItems: "center", justifyContent: "center", backgroundColor: theme.card, borderWidth: 1, borderColor: theme.line },
   chipOn: { backgroundColor: theme.brand, borderColor: theme.brand },

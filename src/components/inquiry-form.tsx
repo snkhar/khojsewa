@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { CharHint } from "@/components/field-hints";
 import { useI18n } from "@/components/providers";
 
 export function InquiryForm({
@@ -66,6 +67,7 @@ export function InquiryForm({
         </select>
       </label>
       <textarea required minLength={5} maxLength={2000} value={message} onChange={(event) => setMessage(event.target.value)} placeholder={t("property.inquiryPh")} className="min-h-24 rounded-2xl border border-line bg-bg px-3 py-2 text-sm" />
+      <CharHint min={5} max={2000} />
       {error && <p className="text-sm text-danger">{error}</p>}
       <button className="justify-self-start rounded-full bg-button px-4 py-2 text-sm font-semibold text-button-text disabled:opacity-60" type="submit" disabled={pending}>{pending ? t("common.loading") : t("cta.inquire")}</button>
     </form>

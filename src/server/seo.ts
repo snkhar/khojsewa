@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { siteUrl } from "@/lib/site-url";
 import { AppError } from "@/lib/errors";
 import { requirePermission } from "@/server/access";
 import { audit } from "@/server/audit";
@@ -284,7 +285,7 @@ export function fillSeoTemplate(template: string, vars: Record<string, string>) 
 
 export function siteOrigin(config: SeoConfig) {
   if (config.canonicalDomain && !/localhost|127\.0\.0\.1/.test(config.canonicalDomain)) return config.canonicalDomain.replace(/\/$/, "");
-  return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+  return siteUrl();
 }
 
 export function absoluteUrl(origin: string, value: string) {

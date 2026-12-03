@@ -41,7 +41,7 @@ export default async function BusinessesPage({ searchParams }: { searchParams: P
         <a className="rounded-full bg-chip px-3 py-1" href={`/businesses?${keep({ ...params, view: "map" })}`}>{t("cta.map")}</a>
       </div>
       {params.view === "map" && <div className="mt-4"><MapView points={points} /></div>}
-      <div className="mt-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-3">
         {result.items.map((item) => <BusinessCard key={item.id} item={item} locale={locale} sponsored={t("card.sponsored")} />)}
       </div>
       {!result.items.length && <div className="mt-6"><EmptyNote text={t("empty.businesses")} href="/dashboard/businesses/new" action={t("cta.addBusiness")} /></div>}

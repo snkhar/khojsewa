@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { EmptyNote } from "@/components/cards";
+import { BusinessCard, EmptyNote, PostCard } from "@/components/cards";
 import { HeroCarousel } from "@/components/hero-carousel";
 import { PropertyGrid } from "@/components/property-grid";
-import { defaultCardLayout } from "@/lib/builder-config";
+import { defaultCardLayout, type TileStyle } from "@/lib/builder-config";
 import { SearchPanel } from "@/components/search-panel";
 import { categoryName } from "@/lib/format";
 import type { HomeSection, LayoutConfig } from "@/lib/builder-config";
@@ -34,6 +34,14 @@ export function HomeBlocks({
     recent: Parameters<typeof PropertyGrid>[0]["items"];
     rent: Parameters<typeof PropertyGrid>[0]["items"];
     sale: Parameters<typeof PropertyGrid>[0]["items"];
+    featured: Parameters<typeof PropertyGrid>[0]["items"];
+    latest: Parameters<typeof PropertyGrid>[0]["items"];
+    businesses: Parameters<typeof BusinessCard>[0]["item"][];
+    offers: Parameters<typeof PostCard>[0]["item"][];
+    openings: Parameters<typeof PostCard>[0]["item"][];
+    relocated: Parameters<typeof PostCard>[0]["item"][];
+    sponsoredProperties: Parameters<typeof PropertyGrid>[0]["items"];
+    sponsoredBusinesses: Parameters<typeof BusinessCard>[0]["item"][];
     categories: { id: string; slug: string; nameEn: string; nameNe: string; defaultType: string | null; count: number; image: string }[];
     places: { id: string; name: string; nameNe: string; count: number; image: string }[];
   };
@@ -107,50 +115,75 @@ export function HomeBlocks({
         </section>
       );
     }
-    if (section.type === "rent" || section.type === "sale") {
-      const items = section.type === "rent" ? home.rent : home.sale;
+    if (section.type === "rent" || section.type === "sale" || section.type === "featured" || section.type === "latest" || section.type === "sponsoredProperties") {
+      const items = section.type === "rent" ? home.rent : section.type === "sale" ? home.sale : section.type === "featured" ? home.featured : section.type === "latest" ? home.latest : home.sponsoredProperties;
+      const copy = section.type === "rent"
+        ? ["section.forRent", "section.forRentSub"]
+        : section.type === "sale"
+          ? ["section.forSale", "section.forSaleSub"]
+          : section.type === "featured"
+            ? ["section.featured", ""]
+            : section.type === "latest"
+              ? ["section.recent", ""]
+              : ["section.sponsored", ""];
       const cards = section.cards || defaultCardLayout();
       return frame(section, <>
-        {heading(section, t(section.type === "rent" ? "section.forRent" : "section.forSale"), t(section.type === "rent" ? "section.forRentSub" : "section.forSaleSub"))}
+        {heading(section, t(copy[0]), copy[1] ? t(copy[1]) : "")}
         {items.length === 0 ? <EmptyNote text={t("empty.properties")} action={t("cta.listProperty")} href="/dashboard/properties/new" /> : (
           <PropertyGrid items={items} cards={cards} locale={locale} month={t("price.perMonth")} beds={t("card.beds")} baths={t("card.baths")} parking={t("card.parking")} rentLabel={t("card.rent")} saleLabel={t("card.sale")} viewLabel={t("card.viewDetails")} verifiedLabel={t("card.verified")} savedIds={[...savedIds]} signedIn={signedIn} />
         )}
       </>);
     }
-    if (section.type === "locations") {
+    if (section.type === "businesses" || section.type === "sponsoredBusinesses") {
+      const items = section.type === "businesses" ? home.businesses : home.sponsoredBusinesses;
       return frame(section, <>
-        {heading(section, t("section.locations"), t("section.locationsSub"))}
-        {home.places.length === 0 ? <EmptyNote text={t("empty.locations")} /> : (
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-            {home.places.map((place) => (
-              <Link key={place.id} href={`/properties?cityId=${place.id}`} className="ks-card group relative block h-40 overflow-hidden sm:h-48">
-                {place.image ? <img src={place.image} alt="" className="h-full w-full object-cover" /> : <span className="absolute inset-0" style={{ background: visualTone(place.id) }} />}
-                <span className="absolute inset-0 bg-gradient-to-t from-[#07111f]/88 via-[#07111f]/20 to-transparent" />
-                <span className="absolute inset-x-3 bottom-3 text-white">
-                  <span className="block font-semibold">{locale === "en" ? place.name : place.nameNe || place.name}</span>
-                  <span className="mt-1 block text-xs text-white/80">{t("section.listings", { count: place.count })}</span>
-                </span>
-              </Link>
-            ))}
+        {heading(section, t(section.type === "businesses" ? "section.businesses" : "section.sponsored"))}
+        {items.length === 0 ? <EmptyNote text={t("empty.businesses")} action={t("cta.addBusiness")} href="/dashboard/businesses/new" /> : (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {items.map((item) => <BusinessCard key={item.id} item={item} locale={locale} sponsored={t("card.sponsored")} viewLabel={t("card.viewBusiness")} />)}
           </div>
         )}
       </>);
     }
+    if (section.type === "offers" || section.type === "openings" || section.type === "relocated") {
+      const items = section.type === "offers" ? home.offers : section.type === "openings" ? home.openings : home.relocated;
+      const title = section.type === "offers" ? "section.offers" : section.type === "openings" ? "section.openings" : "section.relocated";
+      return frame(section, <>
+        {heading(section, t(title))}
+        {items.length === 0 ? <EmptyNote text={t("empty.offers")} /> : (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            {items.map((item) => <PostCard key={item.id} item={item} locale={locale} typeLabel={t(`type.${item.type}`)} sponsored={t("card.sponsored")} />)}
+          </div>
+        )}
+      </>);
+    }
+    if (section.type === "promote" || section.type === "video") {
+      return frame(section, heading(section, t(section.type === "video" ? "section.video" : "section.promote"), section.type === "video" ? settings.videoDescription : ""));
+    }
+    if (section.type === "locations") {
+      const places = home.places.map((place) => ({
+        id: place.id,
+        href: `/properties?cityId=${place.id}`,
+        name: locale === "en" ? place.name : place.nameNe || place.name,
+        count: place.count,
+        image: place.image,
+      }));
+      return frame(section, <>
+        {heading(section, t("section.locations"), t("section.locationsSub"))}
+        {places.length === 0 ? <EmptyNote text={t("empty.locations")} /> : <TileGrid style={section.tileStyle} items={places} countLabel={(count) => t("section.listings", { count })} wide />}
+      </>);
+    }
     if (section.type === "categories") {
+      const categories = home.categories.map((category) => ({
+        id: category.id,
+        href: category.defaultType === "SALE" ? `/buy?category=${category.slug}` : `/rent?category=${category.slug}`,
+        name: categoryName(locale, category),
+        count: category.count,
+        image: category.image,
+      }));
       return frame(section, <>
         {heading(section, t("section.categories"), t("section.categoriesSub"))}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {home.categories.map((category) => (
-            <Link key={category.id} href={category.defaultType === "SALE" ? `/buy?category=${category.slug}` : `/rent?category=${category.slug}`} className="ks-card group relative block h-36 overflow-hidden sm:h-40">
-              {category.image ? <img src={category.image} alt="" className="h-full w-full object-cover" /> : <span className="absolute inset-0" style={{ background: visualTone(category.slug) }} />}
-              <span className="absolute inset-0 bg-gradient-to-t from-[#07111f]/88 via-[#07111f]/25 to-transparent" />
-              <span className="absolute inset-x-3 bottom-3 text-white">
-                <span className="block text-sm font-semibold leading-5">{categoryName(locale, category)}</span>
-                <span className="mt-1 block text-xs text-white/80">{t("section.listings", { count: category.count })}</span>
-              </span>
-            </Link>
-          ))}
-        </div>
+        <TileGrid style={section.tileStyle} items={categories} countLabel={(count) => t("section.listings", { count })} wide />
       </>);
     }
     if (section.type === "why") {
@@ -177,6 +210,59 @@ export function HomeBlocks({
       </div>
     </article>);
   }
+}
+
+function TileGrid({ style, items, countLabel, wide }: { style: TileStyle; items: { id: string; href: string; name: string; count: number; image: string }[]; countLabel: (count: number) => string; wide?: boolean }) {
+  if (style === "name") {
+    return (
+      <div className="flex flex-wrap gap-2">
+        {items.map((item) => (
+          <Link key={item.id} href={item.href} className="rounded-full border border-line bg-surface px-4 py-2 text-sm font-medium">{item.name}</Link>
+        ))}
+      </div>
+    );
+  }
+  if (style === "tile") {
+    return (
+      <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 ${wide ? "xl:grid-cols-5" : ""}`}>
+        {items.map((item) => (
+          <Link key={item.id} href={item.href} className="flex min-h-24 flex-col justify-end rounded-2xl p-4 text-white" style={{ background: visualTone(item.id) }}>
+            <span className="text-sm font-semibold leading-5">{item.name}</span>
+            <span className="mt-1 text-xs text-white/80">{countLabel(item.count)}</span>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+  if (style === "row") {
+    return (
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {items.map((item) => (
+          <Link key={item.id} href={item.href} className="ks-card flex items-center gap-3 p-3">
+            {item.image ? <img src={item.image} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" /> : <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl text-sm font-semibold text-white" style={{ background: visualTone(item.id) }}>{item.name.slice(0, 1)}</span>}
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{item.name}</span>
+              <span className="mt-1 block text-xs text-muted">{countLabel(item.count)}</span>
+            </span>
+          </Link>
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className={`grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 ${wide ? "xl:grid-cols-5" : ""}`}>
+      {items.map((item) => (
+        <Link key={item.id} href={item.href} className="ks-card group relative block h-36 overflow-hidden sm:h-44">
+          {item.image ? <img src={item.image} alt="" className="h-full w-full object-cover" /> : <span className="absolute inset-0" style={{ background: visualTone(item.id) }} />}
+          <span className="absolute inset-0 bg-gradient-to-t from-[#07111f]/88 via-[#07111f]/20 to-transparent" />
+          <span className="absolute inset-x-3 bottom-3 text-white">
+            <span className="block text-sm font-semibold leading-5">{item.name}</span>
+            <span className="mt-1 block text-xs text-white/80">{countLabel(item.count)}</span>
+          </span>
+        </Link>
+      ))}
+    </div>
+  );
 }
 
 function visualTone(seed: string) {

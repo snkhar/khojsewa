@@ -13,7 +13,7 @@ export async function middleware(request: NextRequest) {
   if (pathname.startsWith("/api")) {
     if (request.method === "OPTIONS") return withCors(new NextResponse(null, { status: 204 }));
     const response = withCors(NextResponse.next());
-    const cacheable = request.method === "GET" && (pathname === "/api/categories" || pathname === "/api/locations");
+    const cacheable = request.method === "GET" && pathname === "/api/categories";
     response.headers.set("Cache-Control", cacheable ? "public, max-age=60" : "private, no-store");
     return response;
   }

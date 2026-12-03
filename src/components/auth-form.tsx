@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
+import { CharHint, PasswordField, PasswordRule } from "@/components/field-hints";
 import { useI18n } from "@/components/providers";
 import { apiSend } from "@/components/api";
 import { safeNextPath } from "@/lib/sanitize";
@@ -53,11 +54,11 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
   return (
     <form onSubmit={onSubmit} className="mx-auto grid w-full max-w-md gap-3 rounded-3xl border border-line bg-surface p-6">
       <h1 className="text-2xl font-semibold">{mode === "login" ? t("auth.loginTitle") : t("auth.registerTitle")}</h1>
-      {mode === "register" && <label className="grid gap-1 text-sm">{t("auth.name")}<input name="name" required className={input} /></label>}
+      {mode === "register" && <label className="grid gap-1 text-sm">{t("auth.name")}<input name="name" required minLength={2} maxLength={80} className={input} /><CharHint min={2} max={80} /></label>}
       <label className="grid gap-1 text-sm">{t("auth.email")}<input name="email" type="email" required autoComplete="email" className={input} /></label>
-      {mode === "register" && <label className="grid gap-1 text-sm">{t("auth.phone")}<input name="phone" required className={input} /></label>}
-      <label className="grid gap-1 text-sm">{t("auth.password")}<input name="password" type="password" required autoComplete={mode === "login" ? "current-password" : "new-password"} className={input} /></label>
-      {mode === "register" && <label className="grid gap-1 text-sm">{t("auth.confirm")}<input name="confirmPassword" type="password" required className={input} /></label>}
+      {mode === "register" && <label className="grid gap-1 text-sm">{t("auth.phone")}<input name="phone" required minLength={7} maxLength={20} className={input} /><CharHint min={7} max={20} /></label>}
+      <label className="grid gap-1 text-sm">{t("auth.password")}<PasswordField name="password" required minLength={mode === "register" ? 8 : undefined} maxLength={72} autoComplete={mode === "login" ? "current-password" : "new-password"} className={input} />{mode === "register" && <PasswordRule />}</label>
+      {mode === "register" && <label className="grid gap-1 text-sm">{t("auth.confirm")}<PasswordField name="confirmPassword" required minLength={8} maxLength={72} autoComplete="new-password" className={input} /><CharHint min={8} max={72} /></label>}
       {error && <p className="text-sm text-danger">{error}</p>}
       <button disabled={pending} className="rounded-full bg-brand px-4 py-2.5 text-on-brand" type="submit">{pending ? t("common.loading") : mode === "login" ? t("auth.submitLogin") : t("auth.submitRegister")}</button>
       <a className="rounded-full border border-line px-4 py-2.5 text-center text-sm" href={`/api/auth/google?next=${encodeURIComponent(params.get("next") || "/dashboard")}`}>{t("auth.google")}</a>

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/components/providers";
 import { apiSend } from "@/components/api";
+import { CharHint, ImageSizeHint } from "@/components/field-hints";
 import { LocationFields } from "@/components/location-fields";
 
 const input = "w-full rounded-2xl border border-line bg-bg px-3 py-2.5";
@@ -72,7 +73,7 @@ export function BusinessForm({ categories, initial }: { categories: { id: string
       {initial?.status === "APPROVED" && <p className="rounded-2xl bg-chip px-4 py-3 text-sm">{t("warn.rereview")}</p>}
       {initial?.rejectionReason ? <p className="rounded-2xl bg-chip px-4 py-3 text-sm text-danger">{String(initial.rejectionReason)}</p> : null}
       <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1 text-sm">{t("form.businessName")}<input name="name" required className={input} defaultValue={String(initial?.name ?? "")} /></label>
+        <label className="grid gap-1 text-sm">{t("form.businessName")}<input name="name" required minLength={2} maxLength={140} className={input} defaultValue={String(initial?.name ?? "")} /><CharHint min={2} max={140} /></label>
         <label className="grid gap-1 text-sm">{t("form.category")}
           <select name="categoryId" required className={input} defaultValue={String(initial?.categoryId ?? "")}>
             <option value="">{t("common.none")}</option>
@@ -80,9 +81,9 @@ export function BusinessForm({ categories, initial }: { categories: { id: string
           </select>
         </label>
       </div>
-      <label className="grid gap-1 text-sm">{t("form.description")}<textarea name="description" required minLength={20} rows={5} className={input} defaultValue={String(initial?.description ?? "")} /></label>
+      <label className="grid gap-1 text-sm">{t("form.description")}<textarea name="description" required minLength={20} maxLength={8000} rows={5} className={input} defaultValue={String(initial?.description ?? "")} /><CharHint min={20} max={8000} /></label>
       <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1 text-sm">{t("form.contactPhone")}<input name="phone" required className={input} defaultValue={String(initial?.phone ?? "")} /></label>
+        <label className="grid gap-1 text-sm">{t("form.contactPhone")}<input name="phone" required minLength={7} maxLength={20} className={input} defaultValue={String(initial?.phone ?? "")} /><CharHint min={7} max={20} /></label>
         <label className="grid gap-1 text-sm">{t("form.whatsapp")}<input name="whatsapp" className={input} defaultValue={String(initial?.whatsapp ?? "")} /></label>
         <label className="grid gap-1 text-sm">{t("form.website")}<input name="website" className={input} placeholder="https://" defaultValue={String(initial?.website ?? "")} /></label>
         <label className="grid gap-1 text-sm">{t("form.facebook")}<input name="facebook" className={input} placeholder="https://" defaultValue={String(initial?.facebook ?? "")} /></label>
@@ -96,8 +97,8 @@ export function BusinessForm({ categories, initial }: { categories: { id: string
       </div>
       <label className="grid gap-1 text-sm">{t("form.hours")}<textarea name="openingHours" rows={3} className={input} defaultValue={String(initial?.openingHours ?? "")} /></label>
       <div className="grid gap-3 md:grid-cols-2">
-        <label className="grid gap-1 text-sm">{t("form.logo")}<input name="logo" type="file" accept="image/*" className={input} /></label>
-        <label className="grid gap-1 text-sm">{t("form.coverImage")}<input name="cover" type="file" accept="image/*" className={input} /></label>
+        <label className="grid gap-1 text-sm">{t("form.logo")}<input name="logo" type="file" accept="image/*" className={input} /><ImageSizeHint size="400×400" /></label>
+        <label className="grid gap-1 text-sm">{t("form.coverImage")}<input name="cover" type="file" accept="image/*" className={input} /><ImageSizeHint size="1600×600" /></label>
       </div>
       {error && <p className="text-sm text-danger">{error}</p>}
       <div className="flex gap-2">

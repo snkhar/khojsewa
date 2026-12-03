@@ -108,7 +108,7 @@ export async function PropertyListing({ titleKey, listingType, path, params }: {
             <MapView points={points} viewLabel={t("card.viewDetails")} />
           </div>
         )}
-        <div className={view === "list" ? "mt-6 grid gap-3" : "mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3"}>
+        <div className={view === "list" ? "mt-6 grid gap-3" : "mt-6 grid grid-cols-2 gap-3 xl:grid-cols-3"}>
           {result.items.map((item) => (
             <PropertyCard
               key={item.id}

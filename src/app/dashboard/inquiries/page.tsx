@@ -5,6 +5,7 @@ import { getInquiry, listInquiries } from "@/server/inquiries";
 import { formatMoney } from "@/lib/format";
 import { UserAvatar } from "@/components/user-avatar";
 import { InquiryComposer, InquiryLive, InquiryStatusButton } from "@/components/inquiry-desk";
+import { BulkCheck, BulkScope } from "@/components/bulk-actions";
 
 function when(date: Date, t: (key: string, vars?: Record<string, string | number>) => string) {
   const minutes = Math.max(0, Math.round((Date.now() - date.getTime()) / 60000));
@@ -70,11 +71,18 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
       {list.items.length > 0 && (
         <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(280px,0.85fr)_minmax(0,1.25fr)]">
           <div className={`grid max-h-[72vh] gap-2 overflow-y-auto ${selected ? "hidden lg:grid" : ""}`}>
+            <BulkScope
+              kind="thread"
+              ids={list.items.map((item) => item.id)}
+              actions={[{ id: "close", label: t("inquiry.close") }, { id: "reopen", label: t("inquiry.reopen") }]}
+            >
             {list.items.map((item) => {
               const active = item.id === selected?.id;
               const located = place(item.property.areaName, item.property.cityName, item.property.cityNameNe, locale);
               return (
-                <Link key={item.id} href={query({ id: item.id })} className={`grid grid-cols-[72px_minmax(0,1fr)] gap-3 rounded-2xl border p-3 ${active ? "border-brand bg-card" : "border-line bg-surface"}`}>
+                <div key={item.id} className={`flex items-start gap-2 rounded-2xl border p-3 ${active ? "border-brand bg-card" : "border-line bg-surface"}`}>
+                <BulkCheck id={item.id} />
+                <Link href={query({ id: item.id })} className="grid min-w-0 flex-1 grid-cols-[72px_minmax(0,1fr)] gap-3">
                   <div className="h-[72px] overflow-hidden rounded-xl bg-bg">{item.property.image ? <img src={item.property.image} alt="" className="h-full w-full object-cover" /> : null}</div>
                   <div className="min-w-0">
                     <div className="flex items-start justify-between gap-2">
@@ -93,8 +101,10 @@ export default async function InquiriesPage({ searchParams }: { searchParams: Pr
                     <p className="text-[11px] text-muted">{item.reference}</p>
                   </div>
                 </Link>
+                </div>
               );
             })}
+            </BulkScope>
           </div>
           <section className={`flex h-[calc(100dvh-8rem)] flex-col overflow-hidden rounded-3xl border border-line bg-card lg:h-auto lg:min-h-[68vh] ${selected ? "" : "hidden lg:flex"}`}>
             {!selected && <div className="grid min-h-80 place-items-center p-8 text-center text-sm text-muted">{t("inquiry.pick")}</div>}

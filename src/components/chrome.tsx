@@ -7,6 +7,7 @@ import { initials } from "@/lib/format";
 import type { FooterColumn, LayoutConfig } from "@/lib/builder-config";
 import { useI18n } from "@/components/providers";
 import { NoticeBell } from "@/components/notice-bell";
+import { UserAvatar } from "@/components/user-avatar";
 
 type HeaderConfig = LayoutConfig["header"];
 
@@ -63,7 +64,24 @@ function labelOf(item: { labelEn: string; labelNe: string }, locale: string) {
   return locale === "en" ? item.labelEn || item.labelNe : item.labelNe || item.labelEn;
 }
 
-export function SiteHeader({ loggedIn, staff, header, initialLight = false }: { loggedIn: boolean; staff: boolean; header: HeaderConfig; initialLight?: boolean }) {
+function DockIcon({ kind }: { kind: "home" | "rent" | "buy" | "offers" | "profile" }) {
+  const props = { viewBox: "0 0 24 24", className: "h-5 w-5", "aria-hidden": true as const, fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+  if (kind === "home") {
+    return <svg {...props}><path d="M4 10.5 12 4l8 6.5" /><path d="M6.5 10v9.5h11V10" /><path d="M10 19.5v-5h4v5" /></svg>;
+  }
+  if (kind === "rent") {
+    return <svg {...props}><circle cx="8" cy="15" r="3" /><path d="M10.2 13.2 20 6.2" /><path d="M16.2 7.2 18 9M13.8 8.8l1.8 1.8" /></svg>;
+  }
+  if (kind === "buy") {
+    return <svg {...props}><path d="M4.5 8h15l-1.2 11h-12.6L4.5 8z" /><path d="M8.5 8V6.8A3.5 3.5 0 0 1 12 3.3a3.5 3.5 0 0 1 3.5 3.5V8" /></svg>;
+  }
+  if (kind === "offers") {
+    return <svg {...props}><path d="M12.5 4.2 20 11.7a1.6 1.6 0 0 1 0 2.3l-5.5 5.5a1.6 1.6 0 0 1-2.3 0L4.7 12V4.2h7.8z" /><circle cx="8.3" cy="8" r="1" fill="currentColor" stroke="none" /></svg>;
+  }
+  return <svg {...props}><circle cx="12" cy="8" r="3.2" /><path d="M5.5 19.2a6.5 6.5 0 0 1 13 0" /></svg>;
+}
+
+export function SiteHeader({ loggedIn, staff, header, initialLight = false, account = null }: { loggedIn: boolean; staff: boolean; header: HeaderConfig; initialLight?: boolean; account?: { name: string; avatarUrl: string | null } | null }) {
   const { t, platformName, locale, enabledLocales } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
@@ -110,9 +128,11 @@ export function SiteHeader({ loggedIn, staff, header, initialLight = false }: { 
         <nav className="hidden items-center gap-1 lg:flex">
           {items.map((item) => {
             const active = pathname === item.href;
+            const home = item.id === "home" || item.href === "/";
+            const label = labelOf(item, locale);
             return (
-              <Link key={item.id} href={item.href} aria-current={active ? "page" : undefined} className={`rounded-full px-3 py-1.5 text-sm ${active ? "font-medium text-ink" : "text-muted hover:text-ink"}`}>
-                {labelOf(item, locale)}
+              <Link key={item.id} href={item.href} aria-current={active ? "page" : undefined} aria-label={home ? label : undefined} title={home ? label : undefined} className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ${active ? "font-medium text-ink" : "text-muted hover:text-ink"}`}>
+                {home ? <DockIcon kind="home" /> : label}
               </Link>
             );
           })}
@@ -134,8 +154,8 @@ export function SiteHeader({ loggedIn, staff, header, initialLight = false }: { 
           )}
           {loggedIn && <NoticeBell href={staff ? "/admin/notifications" : "/dashboard/notifications"} />}
           {loggedIn ? (
-            <Link href={staff ? "/admin" : "/dashboard"} className={actionClass}>
-              {staff ? t("nav.admin") : t("nav.dashboard")}
+            <Link href={staff ? "/admin" : "/dashboard/settings"} aria-label={account?.name || t("nav.profile")} className="grid h-9 w-9 place-items-center rounded-full">
+              <UserAvatar name={account?.name || platformName} url={account?.avatarUrl} size={36} />
             </Link>
           ) : (
             <>
@@ -172,7 +192,7 @@ export function SiteFooter({ categories = [], footer }: { categories?: { slug: s
   const heading = locale === "en" ? footer.headingEn : footer.headingNe;
   const description = locale === "en" ? footer.descriptionEn : footer.descriptionNe;
   const year = String(new Date().getFullYear());
-  const copyright = footer.copyright.replaceAll("{year}", year).replaceAll("{name}", platformName);
+  const copyright = footer.copyright.replaceAll("{year}", year).replaceAll("{name}", platformName).replaceAll("{maker}", "").replace(/\s*·\s*$/, "");
   const socials = [footer.facebook, footer.instagram, footer.youtube].filter(Boolean);
   return (
     <footer className="mt-12 border-t border-line" style={{ background: footer.background || "var(--surface)", color: footer.text || undefined }}>
@@ -213,18 +233,24 @@ export function SiteFooter({ categories = [], footer }: { categories?: { slug: s
   );
 }
 
-export function MobileDock({ loggedIn, header }: { loggedIn: boolean; header: HeaderConfig }) {
-  const { t, locale } = useI18n();
+export function MobileDock({ loggedIn, staff = false }: { loggedIn: boolean; staff?: boolean; header: HeaderConfig }) {
+  const { t } = useI18n();
   const pathname = usePathname();
-  const items = header.items.filter((item) => item.visible).slice(0, 4);
-  const profile = { id: "profile", href: loggedIn ? "/dashboard" : "/login", labelEn: t("nav.profile"), labelNe: t("nav.profile") };
+  const items: { id: string; href: string; label: string; icon: "home" | "rent" | "buy" | "offers" | "profile" }[] = [
+    { id: "rent", href: "/rent", label: t("nav.rent"), icon: "rent" },
+    { id: "buy", href: "/buy", label: t("nav.buy"), icon: "buy" },
+    { id: "home", href: "/", label: t("nav.home"), icon: "home" },
+    { id: "offers", href: "/offers", label: t("nav.offers"), icon: "offers" },
+    { id: "profile", href: loggedIn ? (staff ? "/admin" : "/dashboard/settings") : "/login", label: t("nav.profile"), icon: "profile" },
+  ];
   return (
-    <nav className="ks-nav fixed inset-x-0 bottom-0 z-40 grid border-t border-white/10 bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] px-2 py-2 text-ink backdrop-blur-xl md:hidden" style={{ color: "var(--ink)", gridTemplateColumns: `repeat(${items.length + 1}, minmax(0, 1fr))` }}>
-      {[...items, profile].map((item) => {
-        const active = pathname === item.href;
+    <nav className="ks-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-white/10 bg-[color-mix(in_srgb,var(--bg)_88%,transparent)] px-1 py-1.5 text-ink backdrop-blur-xl md:hidden" style={{ color: "var(--ink)", paddingBottom: "max(0.375rem, env(safe-area-inset-bottom))" }}>
+      {items.map((item) => {
+        const active = item.href === "/" ? pathname === "/" : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
-          <Link key={item.id} href={item.href} aria-current={active ? "page" : undefined} className={`rounded-xl px-1 py-2 text-center text-xs ${active ? "font-medium text-ink" : "text-muted"}`}>
-            {labelOf(item, locale)}
+          <Link key={item.id} href={item.href} aria-current={active ? "page" : undefined} className={`flex min-w-0 flex-col items-center gap-1 rounded-xl px-1 py-1 text-center text-[11px] leading-none ${active ? "font-medium text-brand" : "text-muted"}`}>
+            <DockIcon kind={item.icon} />
+            <span className="max-w-full truncate">{item.label}</span>
           </Link>
         );
       })}

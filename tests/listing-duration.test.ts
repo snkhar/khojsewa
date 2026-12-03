@@ -92,6 +92,7 @@ describe("listing duration and renewal", () => {
     const monthRow = await prisma.property.findUniqueOrThrow({ where: { id: month.id } });
     expect(Math.round((monthRow.expiresAt!.getTime() - Date.now()) / 86_400_000)).toBe(30);
 
+    await prisma.listingUnlockRequest.create({ data: { userId: user.id, days: 90, amount: 900, currency: "NPR", status: "APPROVED" } });
     const quarter = await createProperty(user, { ...base, title: `Ninety day house ${stamp}`, categoryId: category.id, listingType: "SALE", durationDays: 90 });
     await reviewProperty(admin, quarter.id, { action: "approve" });
     const quarterRow = await prisma.property.findUniqueOrThrow({ where: { id: quarter.id } });
@@ -165,6 +166,7 @@ describe("listing duration and renewal", () => {
     await prisma.property.update({ where: { id: created.id }, data: { status: "EXPIRED", expiresAt: new Date(Date.now() - 86_400_000) } });
     try {
       await saveListingTerms(admin, { ...terms, renewalApproval: true });
+      await prisma.listingUnlockRequest.create({ data: { userId: user.id, days: 60, amount: 500, currency: "NPR", status: "APPROVED" } });
       const pending = await renewProperty(user, created.id, { durationDays: 60 });
       expect(pending.id).toBe(created.id);
       expect(pending.status).toBe("PENDING");

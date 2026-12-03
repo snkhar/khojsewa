@@ -6,6 +6,7 @@ import { AppProviders } from "@/components/providers";
 import { dictionaries } from "@/i18n/dictionaries";
 import { getI18n } from "@/server/current-user";
 import { publishedSeo } from "@/server/seo";
+import { siteUrl } from "@/lib/site-url";
 
 const sans = Noto_Sans_Devanagari({ subsets: ["devanagari", "latin"], weight: ["400", "500", "600", "700"], variable: "--font-sans", display: "swap" });
 const serif = Noto_Serif_Devanagari({ subsets: ["devanagari", "latin"], weight: ["400", "600", "700"], variable: "--font-serif", display: "swap" });
@@ -21,7 +22,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const title = (locale === "en" ? seo.titleEn : seo.titleNe) || settings.platformName;
   const description = (locale === "en" ? seo.descriptionEn : seo.descriptionNe) || settings.metaDescription;
   return {
-    metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+    metadataBase: new URL(siteUrl()),
     title: { default: title, template: `%s · ${seo.titleSuffix || settings.platformName}` },
     description,
     verification: seo.verification ? { google: seo.verification } : undefined,
@@ -41,8 +42,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const { locale, messages, settings, user } = await getI18n();
   const visitorLight = (await cookies()).get("theme")?.value === "light";
   return (
-    <html lang={locale === "en" ? "en" : "ne"} className={`${sans.variable} ${serif.variable} ${mukta.variable} ${hind.variable} ${outfit.variable} ${visitorLight ? "visitor-light" : ""}`}>
-      <body className="min-h-screen antialiased">
+    <html lang={locale === "en" ? "en" : "ne"} className={`${sans.variable} ${serif.variable} ${mukta.variable} ${hind.variable} ${outfit.variable} ${visitorLight ? "visitor-light" : ""}`} suppressHydrationWarning>
+      <body className="min-h-screen antialiased" suppressHydrationWarning>
         <style dangerouslySetInnerHTML={{ __html: `${settings.themeCss}${settings.layoutCss}` }} />
         <AppProviders
           locale={locale}

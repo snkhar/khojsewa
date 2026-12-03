@@ -49,7 +49,6 @@ export function ListingFilters({
   values: Record<string, string | undefined>;
   showPrice?: boolean;
 }) {
-  if (!places) return <SimpleFilters path={path} cities={cities} categories={categories} values={values} showPrice={showPrice} />;
   const { t, locale } = useI18n();
   const router = useRouter();
   const [sheet, setSheet] = useState(false);
@@ -67,15 +66,17 @@ export function ListingFilters({
   const field = "w-full rounded-2xl border border-line bg-surface px-3 py-2 text-sm";
 
   useEffect(() => {
+    if (!places) return;
     try {
       const saved = JSON.parse(window.localStorage.getItem("ks-recent-search") || "[]");
       if (Array.isArray(saved)) setRecent(saved.filter((item) => item && typeof item.href === "string").slice(0, 5));
     } catch {
       setRecent([]);
     }
-  }, []);
+  }, [places]);
 
   useEffect(() => {
+    if (!places) return;
     if (q.trim().length < 2) {
       setSuggest(null);
       return;
@@ -88,7 +89,9 @@ export function ListingFilters({
       setActive(-1);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [q]);
+  }, [places, q]);
+
+  if (!places) return <SimpleFilters path={path} cities={cities} categories={categories} values={values} showPrice={showPrice} />;
 
   const districts = places.filter((place) => place.type === "district" && (!provinceId || place.parentId === provinceId));
   const cityList = cities.filter((city) => (districtId ? city.districtId === districtId : provinceId ? city.provinceId === provinceId : true));

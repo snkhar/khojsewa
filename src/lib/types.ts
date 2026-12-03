@@ -23,6 +23,7 @@ export type CardProperty = {
   negotiable: boolean;
   bedrooms: number | null;
   bathrooms: number | null;
+  bathroomType?: "ATTACHED" | "COMMON" | null;
   parking: boolean;
   furnished: string;
   size: string | null;

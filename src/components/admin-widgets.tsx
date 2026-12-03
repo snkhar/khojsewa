@@ -4,6 +4,8 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useI18n } from "@/components/providers";
 import { AvatarEditor } from "@/components/user-avatar";
+import { CharHint, PasswordField, PasswordRule, imageSizeForSetting } from "@/components/field-hints";
+import { ImageUrlField, isImageSettingKey } from "@/components/image-url-field";
 import { apiSend } from "@/components/api";
 
 const input = "w-full rounded-2xl border border-line bg-bg px-3 py-2 text-sm";
@@ -31,6 +33,11 @@ function useSaver() {
 export function SettingsForm({ initial }: { initial: Record<string, string> }) {
   const { t, error, pending, run } = useSaver();
   const keys = Object.keys(initial).filter((key) => key !== "pwa_config");
+  const [images, setImages] = useState<Record<string, string>>(() => {
+    const next: Record<string, string> = {};
+    for (const key of keys) if (isImageSettingKey(key)) next[key] = initial[key] || "";
+    return next;
+  });
   return (
     <form className="grid gap-3" onSubmit={(event) => {
       event.preventDefault();
@@ -39,7 +46,9 @@ export function SettingsForm({ initial }: { initial: Record<string, string> }) {
       for (const key of keys) payload[key] = String(data.get(key) ?? "");
       void run(() => apiSend("/api/settings", "PATCH", payload, t));
     }}>
-      {keys.map((key) => (
+      {keys.map((key) => isImageSettingKey(key) ? (
+        <ImageUrlField key={key} name={key} label={key} size={imageSizeForSetting(key)} value={images[key] ?? ""} onChange={(url) => setImages((current) => ({ ...current, [key]: url }))} />
+      ) : (
         <label key={key} className="grid gap-1 text-sm">
           {key}
           {key === "why_points" || key.includes("description") ? <textarea name={key} rows={4} className={input} defaultValue={initial[key]} /> : <input name={key} className={input} defaultValue={initial[key]} />}
@@ -148,7 +157,7 @@ export function CategoryCreator({ kind }: { kind: "property" | "business" }) {
     }}>
       <input name="nameEn" required placeholder={t("common.nameEn")} className={input} />
       <input name="nameNe" required placeholder={t("common.nameNe")} className={input} />
-      {kind === "property" && <select name="defaultType" className={input}><option value="">{t("common.all")}</option><option value="RENT">{t("nav.rent")}</option><option value="SALE">{t("nav.buy")}</option></select>}
+      {kind === "property" && <select name="defaultType" className={input}><option value="">{t("common.all")}</option><option value="RENT">{t("nav.rent")}</option><option value="SALE">{t("card.sale")}</option></select>}
       <button disabled={pending} className="rounded-full bg-brand px-4 py-2 text-sm text-on-brand" type="submit">{t("admin.addCategory")}</button>
       {error && <p className="text-sm text-danger md:col-span-4">{error}</p>}
     </form>
@@ -283,9 +292,9 @@ export function AccountForm({ account }: { account: { name: string; email: strin
           setMessage(t("account.saved"));
         });
       }}>
-        <label className="grid gap-1 text-sm">{t("auth.name")}<input name="name" defaultValue={account.name} className={input} /></label>
+        <label className="grid gap-1 text-sm">{t("auth.name")}<input name="name" required minLength={2} maxLength={80} defaultValue={account.name} className={input} /><CharHint min={2} max={80} /></label>
         <p className="text-sm text-muted">{account.email}</p>
-        <label className="grid gap-1 text-sm">{t("auth.phone")}<input name="phone" defaultValue={account.phone ?? ""} className={input} /></label>
+        <label className="grid gap-1 text-sm">{t("auth.phone")}<input name="phone" required minLength={7} maxLength={20} defaultValue={account.phone ?? ""} className={input} /><CharHint min={7} max={20} /></label>
         <label className="grid gap-1 text-sm">{t("nav.language")}<select name="locale" defaultValue={account.locale} className={input}><option value="ne">नेपाली</option><option value="en">English</option></select></label>
         <label className="grid gap-1 text-sm">{t("form.whatsapp")}<input name="whatsapp" defaultValue={account.whatsapp} className={input} /></label>
         <label className="grid gap-1 text-sm">{t("form.address")}<input name="address" defaultValue={account.address} className={input} /></label>
@@ -303,8 +312,9 @@ export function AccountForm({ account }: { account: { name: string; email: strin
         });
       }}>
         <h2 className="font-semibold">{t("account.password")}</h2>
-        <input name="currentPassword" type="password" required placeholder={t("account.currentPassword")} className={input} />
-        <input name="newPassword" type="password" required minLength={8} placeholder={t("account.newPassword")} className={input} />
+        <PasswordField name="currentPassword" required maxLength={72} autoComplete="current-password" placeholder={t("account.currentPassword")} className={input} />
+        <PasswordField name="newPassword" required minLength={8} maxLength={72} autoComplete="new-password" placeholder={t("account.newPassword")} className={input} />
+        <PasswordRule />
         <button disabled={pending} className="justify-self-start rounded-full border border-line px-4 py-2 text-sm" type="submit">{t("common.save")}</button>
       </form>
       {message && <p className="text-sm text-ok">{message}</p>}
@@ -321,7 +331,7 @@ export function BannerForm() {
       const form = new FormData(event.currentTarget);
       void run(() => apiSend("/api/banners", "POST", { title: String(form.get("title")), subtitle: String(form.get("subtitle")), linkUrl: String(form.get("linkUrl")) }, t));
     }}>
-      <input name="title" required placeholder={t("form.title")} className={input} />
+      <input name="title" required minLength={2} placeholder={t("form.title")} className={input} />
       <input name="subtitle" placeholder={t("form.description")} className={input} />
       <input name="linkUrl" placeholder="https://" className={input} />
       <button disabled={pending} className="rounded-full bg-brand px-4 py-2 text-sm text-on-brand" type="submit">{t("common.save")}</button>

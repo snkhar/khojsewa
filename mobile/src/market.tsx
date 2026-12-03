@@ -208,7 +208,7 @@ export function HomeScreen({
 
 function cardProps(item: Card, locale: Locale, copy: ReturnType<typeof useCopy>, base: string, savedIds: Set<string>, onOpen: (id: string) => void, onFavorite: (id: string) => void) {
   const place = [item.areaName, cityName(item.city, locale)].filter(Boolean).join(", ");
-  const meta = [item.listingType === "RENT" ? copy.rent : copy.buy, item.bedrooms ? `${item.bedrooms} ${copy.beds}` : "", item.negotiable ? copy.negotiable : ""].filter(Boolean).join(" · ");
+  const meta = [item.listingType === "RENT" ? copy.rent : copy.sale, item.bedrooms ? `${item.bedrooms} ${copy.beds}` : "", item.negotiable ? copy.negotiable : ""].filter(Boolean).join(" · ");
   return {
     title: item.title,
     price: money(item.price, item.currency, locale, item.listingType === "RENT", copy.month),
