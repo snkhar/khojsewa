@@ -4,6 +4,7 @@ import { layoutCss, parseLayout } from "@/lib/builder-config";
 import { heroConfig, themeCss } from "@/lib/theme";
 import { requirePermission } from "@/server/access";
 import { ensureAppearance } from "@/server/appearance";
+import { normalizePwa, publicPwa, readPwa } from "@/server/pwa";
 import type { SessionUser } from "@/lib/types";
 
 const DEFAULTS: Record<string, string> = {
@@ -81,6 +82,7 @@ export async function getPublicSettings(locale: string) {
     favicon: /^\/(brand|uploads)\/[a-zA-Z0-9_./-]+$/.test(settings.site_favicon || "") ? settings.site_favicon : "",
     layout: parseLayout(settings.builder_published),
     layoutCss: layoutCss(parseLayout(settings.builder_published)),
+    pwa: publicPwa(readPwa(settings.pwa_config)),
   };
 }
 
@@ -94,6 +96,15 @@ export async function updateSettings(actor: SessionUser, entries: Record<string,
   }
   if (entries.currency != null && !/^[A-Z]{3}$/.test(entries.currency)) {
     throw new AppError(422, "Currency must be a 3-letter code", "VALIDATION");
+  }
+  if (entries.pwa_config != null) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(entries.pwa_config);
+    } catch {
+      throw new AppError(422, "PWA settings are invalid", "VALIDATION");
+    }
+    entries.pwa_config = JSON.stringify(normalizePwa(parsed));
   }
   for (const [key, value] of Object.entries(entries)) {
     if (!/^[a-z0-9_]+$/.test(key)) continue;

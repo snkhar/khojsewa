@@ -1,5 +1,6 @@
 import { cookies } from "next/headers";
 import { SiteFooter, SiteHeader, MobileDock } from "@/components/chrome";
+import { PwaBanner } from "@/components/pwa-banner";
 import { getI18n } from "@/server/current-user";
 import { listPropertyCategories } from "@/server/catalog";
 
@@ -13,10 +14,11 @@ export default async function PublicLayout({ children }: { children: React.React
         Skip
       </a>
       <SiteHeader loggedIn={Boolean(user)} staff={staff} header={settings.layout.header} initialLight={jar.get("theme")?.value === "light"} />
-      <div className="pb-20 md:pb-0">
+      <div className="pb-[calc(5rem+var(--pwa-banner-space,0px))] md:pb-[var(--pwa-banner-space,0px)]">
         <main id="content">{children}</main>
         <SiteFooter categories={categoryLinks} footer={settings.layout.footer} />
       </div>
+      <PwaBanner config={settings.pwa} />
       <MobileDock loggedIn={Boolean(user)} header={settings.layout.header} />
     </>
   );

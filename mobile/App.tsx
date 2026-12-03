@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Image, Linking, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { StatusBar } from "expo-status-bar";
 import * as ImagePicker from "expo-image-picker";
 import * as Notifications from "expo-notifications";
+import * as SecureStore from "expo-secure-store";
 import { ApiError, api, apiBase, defaultApiBase, getToken, setApiBase, setToken } from "./src/api";
+import { AccountScreen, CategoryList, CityList, ForgotScreen, InquiryList, InquiryThreadView, NoticeList, Onboarding, PropertyDetail, RequestList, type Locale } from "./src/screens";
 
 type Tab = "home" | "explore" | "add" | "saved" | "profile";
 type AddMode = "menu" | "property" | "business" | "promotion" | "video";
 
 type Property = {
   id: string;
+  slug?: string;
   title: string;
   price: number;
   currency: string;
@@ -17,9 +20,22 @@ type Property = {
   status?: string;
   areaName?: string | null;
   city?: { nameNe: string } | null;
+  coverUrl?: string | null;
   isSponsored?: boolean;
   rejectionReason?: string | null;
 };
+
+type Route =
+  | { name: "detail"; id: string }
+  | { name: "categories" }
+  | { name: "cities" }
+  | { name: "inquiries" }
+  | { name: "thread"; id: string }
+  | { name: "notices" }
+  | { name: "requests" }
+  | { name: "account" }
+  | { name: "forgot" }
+  | null;
 type Business = { id: string; name: string; status?: string; category?: { nameNe: string } | null };
 type Post = { id: string; title: string; type: string; status?: string };
 type Category = { id: string; nameNe: string };
@@ -36,6 +52,10 @@ const tabs: { id: Tab; label: string }[] = [
 
 export default function App() {
   const [tab, setTab] = useState<Tab>("home");
+  const [route, setRoute] = useState<Route>(null);
+  const [locale, setLocale] = useState<Locale>("ne");
+  const [intro, setIntro] = useState(false);
+  const [filters, setFilters] = useState({ category: "", cityId: "", kind: "RENT" as "RENT" | "SALE" });
   const [user, setUser] = useState<User | null>(null);
   const [settings, setSettings] = useState<Settings>({ platformName: "KhojSewa", currency: "NPR", videoPrice: 3000 });
   const [ready, setReady] = useState(false);
@@ -56,30 +76,63 @@ export default function App() {
     }
   }, []);
 
+  const openProperty = useCallback((id: string) => setRoute({ name: "detail", id }), []);
+
   useEffect(() => {
     Promise.all([
       api<{ settings: Settings }>("/api/settings").then((data) => setSettings(data.settings)).catch(() => undefined),
+      SecureStore.getItemAsync("ks_locale").then((value) => { if (value === "en" || value === "ne") setLocale(value); }).catch(() => undefined),
+      SecureStore.getItemAsync("ks_onboarded").then((value) => setIntro(value !== "1")).catch(() => setIntro(true)),
       refreshUser(),
     ]).finally(() => setReady(true));
   }, [refreshUser]);
 
+  useEffect(() => {
+    function open(url: string | null | undefined) {
+      const match = url?.match(/property\/([^/?#]+)/);
+      if (match?.[1]) setRoute({ name: "detail", id: decodeURIComponent(match[1]) });
+    }
+    Linking.getInitialURL().then(open).catch(() => undefined);
+    const subscription = Linking.addEventListener("url", (event) => open(event.url));
+    return () => subscription.remove();
+  }, []);
+
   if (!ready) {
-    return <SafeAreaView style={styles.screen}><ActivityIndicator color="#0f5c56" /></SafeAreaView>;
+    return (
+      <SafeAreaView style={styles.splash}>
+        <Text style={styles.kicker}>KhojSewa</Text>
+        <Text style={styles.h1}>KhojSewa</Text>
+        <ActivityIndicator color="#0f5c56" />
+      </SafeAreaView>
+    );
+  }
+
+  if (intro) {
+    return <SafeAreaView style={styles.screen}><Onboarding locale={locale} onDone={() => setIntro(false)} /></SafeAreaView>;
   }
 
   return (
     <SafeAreaView style={styles.screen}>
       <StatusBar style="dark" />
       <View style={styles.body}>
-        {tab === "home" && <Home settings={settings} />}
-        {tab === "explore" && <Explore />}
-        {tab === "add" && <Add user={user} settings={settings} onNeedLogin={() => setTab("profile")} />}
-        {tab === "saved" && <Saved user={user} onNeedLogin={() => setTab("profile")} />}
-        {tab === "profile" && <Profile user={user} settings={settings} onChange={refreshUser} />}
+        {route?.name === "detail" && <PropertyDetail id={route.id} locale={locale} signedIn={Boolean(user)} onBack={() => setRoute(null)} onNeedLogin={() => { setRoute(null); setTab("profile"); }} />}
+        {route?.name === "categories" && <CategoryList locale={locale} onBack={() => setRoute(null)} onPick={(category) => { setFilters({ category: category.slug, cityId: "", kind: category.defaultType === "SALE" ? "SALE" : "RENT" }); setRoute(null); setTab("explore"); }} />}
+        {route?.name === "cities" && <CityList locale={locale} onBack={() => setRoute(null)} onPick={(city) => { setFilters({ category: "", cityId: city.id, kind: "RENT" }); setRoute(null); setTab("explore"); }} />}
+        {route?.name === "inquiries" && <InquiryList locale={locale} onBack={() => setRoute(null)} onOpen={(id) => setRoute({ name: "thread", id })} />}
+        {route?.name === "thread" && <InquiryThreadView id={route.id} locale={locale} onBack={() => setRoute({ name: "inquiries" })} />}
+        {route?.name === "notices" && <NoticeList locale={locale} onBack={() => setRoute(null)} />}
+        {route?.name === "requests" && <RequestList locale={locale} onBack={() => setRoute(null)} />}
+        {route?.name === "account" && <AccountScreen locale={locale} onBack={() => setRoute(null)} onLocale={(value) => { setLocale(value); void SecureStore.setItemAsync("ks_locale", value); }} />}
+        {route?.name === "forgot" && <ForgotScreen locale={locale} onBack={() => setRoute(null)} />}
+        {!route && tab === "home" && <Home settings={settings} onOpen={openProperty} onCategories={() => setRoute({ name: "categories" })} onCities={() => setRoute({ name: "cities" })} />}
+        {!route && tab === "explore" && <Explore category={filters.category} cityId={filters.cityId} initialKind={filters.kind} onOpen={openProperty} />}
+        {!route && tab === "add" && <Add user={user} settings={settings} onNeedLogin={() => setTab("profile")} />}
+        {!route && tab === "saved" && <Saved user={user} onNeedLogin={() => setTab("profile")} onOpen={openProperty} />}
+        {!route && tab === "profile" && <Profile user={user} settings={settings} locale={locale} onChange={refreshUser} onRoute={setRoute} />}
       </View>
       <View style={styles.dock}>
         {tabs.map((item) => (
-          <Pressable key={item.id} style={[styles.dockItem, tab === item.id && styles.dockOn]} onPress={() => setTab(item.id)}>
+          <Pressable key={item.id} style={[styles.dockItem, tab === item.id && !route && styles.dockOn]} onPress={() => { setRoute(null); setTab(item.id); }}>
             <Text style={[styles.dockText, tab === item.id && styles.dockTextOn]}>{item.label}</Text>
           </Pressable>
         ))}
@@ -88,7 +141,7 @@ export default function App() {
   );
 }
 
-function Home({ settings }: { settings: Settings }) {
+function Home({ settings, onOpen, onCategories, onCities }: { settings: Settings; onOpen: (id: string) => void; onCategories: () => void; onCities: () => void }) {
   const [items, setItems] = useState<Property[]>([]);
   const [offers, setOffers] = useState<Post[]>([]);
   const [error, setError] = useState("");
@@ -107,16 +160,20 @@ function Home({ settings }: { settings: Settings }) {
       <Text style={styles.h1}>आफ्नो ठाउँ भेट्नुहोस्।</Text>
       <Text style={styles.muted}>सम्पत्ति, स्थानीय व्यवसाय र अफर यही एपबाट।</Text>
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      <View style={styles.row}>
+        <Pressable style={styles.chip} onPress={onCategories}><Text style={styles.chipText}>श्रेणी</Text></Pressable>
+        <Pressable style={styles.chip} onPress={onCities}><Text style={styles.chipText}>शहर</Text></Pressable>
+      </View>
       <Text style={styles.h2}>भर्खरैका सम्पत्ति</Text>
-      {items.length ? items.slice(0, 6).map((item) => <PropertyRow key={item.id} item={item} />) : <Text style={styles.muted}>स्वीकृत सम्पत्ति अहिले छैन।</Text>}
+      {items.length ? items.slice(0, 6).map((item) => <PropertyRow key={item.id} item={item} onOpen={onOpen} />) : <Text style={styles.muted}>स्वीकृत सम्पत्ति अहिले छैन।</Text>}
       <Text style={styles.h2}>अफर</Text>
       {offers.length ? offers.slice(0, 6).map((item) => <Text key={item.id} style={styles.cardTitle}>{item.title}</Text>) : <Text style={styles.muted}>सक्रिय अफर छैन।</Text>}
     </ScrollView>
   );
 }
 
-function Explore() {
-  const [kind, setKind] = useState<"RENT" | "SALE" | "BUSINESS">("RENT");
+function Explore({ onOpen, category, cityId, initialKind }: { onOpen: (id: string) => void; category: string; cityId: string; initialKind: "RENT" | "SALE" }) {
+  const [kind, setKind] = useState<"RENT" | "SALE" | "BUSINESS">(initialKind);
   const [q, setQ] = useState("");
   const [properties, setProperties] = useState<Property[]>([]);
   const [businesses, setBusinesses] = useState<Business[]>([]);
@@ -129,7 +186,7 @@ function Explore() {
         const data = await api<{ items: Business[] }>(`/api/businesses?q=${encodeURIComponent(q)}`);
         setBusinesses(data.items);
       } else {
-        const data = await api<{ items: Property[] }>(`/api/properties?listingType=${kind}&q=${encodeURIComponent(q)}`);
+        const data = await api<{ items: Property[] }>(`/api/properties?listingType=${kind}&q=${encodeURIComponent(q)}&category=${encodeURIComponent(category)}&cityId=${encodeURIComponent(cityId)}`);
         setProperties(data.items);
       }
     } catch (reason) {
@@ -155,7 +212,7 @@ function Explore() {
       {kind === "BUSINESS" ? (
         <FlatList data={businesses} keyExtractor={(item) => item.id} contentContainerStyle={styles.pad} ListEmptyComponent={<Text style={styles.muted}>यो खोजसँग मिल्ने परिणाम छैन।</Text>} renderItem={({ item }) => <Text style={styles.cardTitle}>{item.name}</Text>} />
       ) : (
-        <FlatList data={properties} keyExtractor={(item) => item.id} contentContainerStyle={styles.pad} ListEmptyComponent={<Text style={styles.muted}>यो खोजसँग मिल्ने परिणाम छैन।</Text>} renderItem={({ item }) => <PropertyRow item={item} />} />
+        <FlatList data={properties} keyExtractor={(item) => item.id} contentContainerStyle={styles.pad} ListEmptyComponent={<Text style={styles.muted}>यो खोजसँग मिल्ने परिणाम छैन।</Text>} renderItem={({ item }) => <PropertyRow item={item} onOpen={onOpen} />} />
       )}
     </View>
   );
@@ -379,7 +436,7 @@ function VideoForm({ settings }: { settings: Settings }) {
   );
 }
 
-function Saved({ user, onNeedLogin }: { user: User | null; onNeedLogin: () => void }) {
+function Saved({ user, onNeedLogin, onOpen }: { user: User | null; onNeedLogin: () => void; onOpen: (id: string) => void }) {
   const [items, setItems] = useState<Property[]>([]);
   useEffect(() => {
     if (!user) return;
@@ -387,11 +444,11 @@ function Saved({ user, onNeedLogin }: { user: User | null; onNeedLogin: () => vo
   }, [user]);
   if (!user) return <View style={styles.pad}><Text style={styles.muted}>सुरक्षित सूची हेर्न प्रवेश गर्नुहोस्।</Text><Pressable style={styles.button} onPress={onNeedLogin}><Text style={styles.buttonText}>प्रवेश</Text></Pressable></View>;
   return (
-    <FlatList data={items} keyExtractor={(item) => item.id} contentContainerStyle={styles.pad} ListEmptyComponent={<Text style={styles.muted}>सुरक्षित सम्पत्ति छैन।</Text>} renderItem={({ item }) => <PropertyRow item={item} />} />
+    <FlatList data={items} keyExtractor={(item) => item.id} contentContainerStyle={styles.pad} ListEmptyComponent={<Text style={styles.muted}>सुरक्षित सम्पत्ति छैन।</Text>} renderItem={({ item }) => <PropertyRow item={item} onOpen={onOpen} />} />
   );
 }
 
-function Profile({ user, settings, onChange }: { user: User | null; settings: Settings; onChange: () => Promise<void> }) {
+function Profile({ user, settings, locale, onChange, onRoute }: { user: User | null; settings: Settings; locale: Locale; onChange: () => Promise<void>; onRoute: (route: Route) => void }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
@@ -431,6 +488,7 @@ function Profile({ user, settings, onChange }: { user: User | null; settings: Se
         {message ? <Text style={styles.error}>{message}</Text> : null}
         <Pressable style={styles.button} onPress={() => void submit()}><Text style={styles.buttonText}>{mode === "login" ? "प्रवेश गर्नुहोस्" : "खाता खोल्नुहोस्"}</Text></Pressable>
         <Pressable onPress={() => setMode(mode === "login" ? "register" : "login")}><Text style={styles.link}>{mode === "login" ? "नयाँ खाता" : "पहिले नै दर्ता छ"}</Text></Pressable>
+        <Pressable onPress={() => onRoute({ name: "forgot" })}><Text style={styles.link}>{locale === "en" ? "Forgot password?" : "पासवर्ड बिर्सनुभयो?"}</Text></Pressable>
         <Text style={styles.h2}>सर्भर</Text>
         <Field value={server} onChange={setServer} placeholder="http://10.0.2.2:3000" />
         <Pressable style={styles.secondary} onPress={() => void setApiBase(server)}><Text>सर्भर सुरक्षित गर्नुहोस्</Text></Pressable>
@@ -442,6 +500,12 @@ function Profile({ user, settings, onChange }: { user: User | null; settings: Se
     <ScrollView contentContainerStyle={styles.pad}>
       <Text style={styles.h1}>{user.name}</Text>
       <Text style={styles.muted}>{user.email} · {user.role} · {settings.platformName}</Text>
+      <View style={styles.row}>
+        <Pressable style={styles.chip} onPress={() => onRoute({ name: "inquiries" })}><Text style={styles.chipText}>{locale === "en" ? "Inquiries" : "सोधपुछ"}</Text></Pressable>
+        <Pressable style={styles.chip} onPress={() => onRoute({ name: "notices" })}><Text style={styles.chipText}>{locale === "en" ? "Notifications" : "सूचना"}</Text></Pressable>
+        <Pressable style={styles.chip} onPress={() => onRoute({ name: "requests" })}><Text style={styles.chipText}>{locale === "en" ? "Video requests" : "भिडियो"}</Text></Pressable>
+        <Pressable style={styles.chip} onPress={() => onRoute({ name: "account" })}><Text style={styles.chipText}>{locale === "en" ? "Account" : "खाता"}</Text></Pressable>
+      </View>
       <Text style={styles.h2}>मेरा सम्पत्ति</Text>
       {mine.length ? mine.map((item) => (
         <View key={item.id} style={styles.card}>
@@ -454,14 +518,14 @@ function Profile({ user, settings, onChange }: { user: User | null; settings: Se
   );
 }
 
-function PropertyRow({ item }: { item: Property }) {
+function PropertyRow({ item, onOpen }: { item: Property; onOpen: (id: string) => void }) {
   const place = [item.areaName, item.city?.nameNe].filter(Boolean).join(", ");
   return (
-    <View style={styles.card}>
+    <Pressable style={styles.card} onPress={() => onOpen(item.slug || item.id)}>
       <Text style={styles.cardTitle}>{item.title}</Text>
       <Text style={styles.muted}>{item.currency} {item.price}{item.listingType === "RENT" ? " / महिना" : ""}{place ? ` · ${place}` : ""}</Text>
       {item.isSponsored ? <Text style={styles.sponsored}>प्रायोजित</Text> : null}
-    </View>
+    </Pressable>
   );
 }
 
@@ -483,6 +547,7 @@ async function registerPush() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: "#f3efe7" },
+  splash: { flex: 1, backgroundColor: "#f3efe7", alignItems: "center", justifyContent: "center", gap: 12 },
   body: { flex: 1 },
   flex: { flex: 1 },
   pad: { padding: 16, gap: 10 },

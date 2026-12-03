@@ -30,7 +30,7 @@ function useSaver() {
 
 export function SettingsForm({ initial }: { initial: Record<string, string> }) {
   const { t, error, pending, run } = useSaver();
-  const keys = Object.keys(initial);
+  const keys = Object.keys(initial).filter((key) => key !== "pwa_config");
   return (
     <form className="grid gap-3" onSubmit={(event) => {
       event.preventDefault();

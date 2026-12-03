@@ -26,6 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
     description,
     verification: seo.verification ? { google: seo.verification } : undefined,
     icons: settings.favicon ? { icon: settings.favicon, apple: settings.favicon } : undefined,
+    appleWebApp: settings.pwa.enabled ? { capable: true, title: settings.pwa.name, statusBarStyle: "default" } : undefined,
+    applicationName: settings.pwa.name,
     openGraph: {
       siteName: settings.platformName,
       locale: locale === "en" ? "en_US" : "ne_NP",
