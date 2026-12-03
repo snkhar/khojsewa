@@ -1,36 +1,23 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# KhojSewa
 
-## Getting Started
+नेपालका लागि भाडा, घरजग्गा, स्थानीय व्यवसाय र प्रवर्द्धन प्लेटफर्म। नाम, मुद्रा, समय क्षेत्र र भिडियोको सुरु मूल्य एडमिन सेटिङबाट बदलिन्छ।
 
-First, run the development server:
+## चलाउने तरिका
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. XAMPP बाट MariaDB खोल्नुहोस्।
+2. `khojsewa` डाटाबेस बनाउनुहोस्।
+3. `.env.example` लाई `.env` मा कपी गरेर `DATABASE_URL` र `AUTH_SECRET` राख्नुहोस्।
+4. `npx prisma migrate dev --name init`
+5. `npm run db:seed`
+6. `npm run dev`
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+वेबसाइट: http://localhost:3000
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+विकास खाता:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- प्रशासक: `admin@khojsewa.local` / `Admin@12345`
+- प्रयोगकर्ता: `user@khojsewa.local` / `User@12345`
 
-## Learn More
+मोबाइल एप `mobile` फोल्डरमा छ। एन्ड्रोइड इमुलेटरका लागि API `http://10.0.2.2:3000` हो। फोनमा Expo Go चलाउँदा `EXPO_PUBLIC_API_URL` लाई कम्प्युटरको ठेगाना दिनुहोस्, जस्तै `http://192.168.1.10:3000`। एपको प्रोफाइल स्क्रिनबाट पनि सर्भर बदलिन्छ।
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+म्याद सकिएका अफर र प्रायोजन हरेक मिनेटमा सार्वजनिक पृष्ठबाट, वा `npm run expire` बाट बन्द हुन्छन्।

@@ -1,0 +1,782 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Role {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  nameEn      String           @map("name_en")
+  nameNe      String           @map("name_ne")
+  description String?          @db.Text
+  isSystem    Boolean          @default(false) @map("is_system")
+  createdAt   DateTime         @default(now()) @map("created_at")
+  updatedAt   DateTime         @updatedAt @map("updated_at")
+  permissions RolePermission[]
+  users       User[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          String           @id @default(cuid())
+  key         String           @unique
+  description String
+  roles       RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String     @map("role_id")
+  permissionId String     @map("permission_id")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  email        String     @unique
+  phone        String?
+  passwordHash String     @map("password_hash")
+  name         String
+  roleId       String     @map("role_id")
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Restrict)
+  status       UserStatus @default(ACTIVE)
+  locale       String     @default("ne")
+  avatarUrl    String?    @map("avatar_url")
+  googleSub    String?    @unique @map("google_sub")
+  tokenVersion Int        @default(0) @map("token_version")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+  deletedAt    DateTime?  @map("deleted_at")
+
+  profile           UserProfile?
+  properties        Property[]
+  favorites         PropertyFavorite[]
+  inquiries         PropertyInquiry[]
+  inquiryMessages   InquiryMessage[]
+  businesses        Business[]
+  posts             BusinessPost[]
+  notifications     Notification[]
+  reports           Report[]
+  contentRequests   ContentServiceRequest[] @relation("RequestOwner")
+  assignedRequests  ContentServiceRequest[] @relation("AssignedRequests")
+  auditLogs         AuditLog[]
+  deviceTokens      DeviceToken[]
+  sponsoredCreated  SponsoredContent[]      @relation("SponsoredCreator")
+  passwordResets    PasswordReset[]
+
+  @@index([roleId])
+  @@index([status])
+  @@map("users")
+}
+
+model UserProfile {
+  id                 String  @id @default(cuid())
+  userId             String  @unique @map("user_id")
+  user               User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio                String? @db.Text
+  address            String? @db.Text
+  whatsapp           String?
+  contactPreference  String? @map("contact_preference")
+  marketingEmail     Boolean @default(false) @map("marketing_email")
+
+  @@map("user_profiles")
+}
+
+model Location {
+  id        String   @id @default(cuid())
+  parentId  String?  @map("parent_id")
+  parent    Location?  @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Location[] @relation("LocationTree")
+  name      String
+  nameNe    String   @map("name_ne")
+  type      String
+  slug      String
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  propertiesProvince Property[] @relation("PropertyProvince")
+  propertiesDistrict Property[] @relation("PropertyDistrict")
+  propertiesCity     Property[] @relation("PropertyCity")
+  businessesProvince Business[] @relation("BusinessProvince")
+  businessesDistrict Business[] @relation("BusinessDistrict")
+  businessesCity     Business[] @relation("BusinessCity")
+  postsProvince      BusinessPost[] @relation("PostProvince")
+  postsDistrict      BusinessPost[] @relation("PostDistrict")
+  postsCity          BusinessPost[] @relation("PostCity")
+
+  @@index([type])
+  @@index([parentId])
+  @@map("locations")
+}
+
+model PropertyCategory {
+  id          String       @id @default(cuid())
+  slug        String       @unique
+  nameEn      String       @map("name_en")
+  nameNe      String       @map("name_ne")
+  defaultType ListingType? @map("default_type")
+  sortOrder   Int          @default(0) @map("sort_order")
+  isActive    Boolean      @default(true) @map("is_active")
+  properties  Property[]
+
+  @@map("property_categories")
+}
+
+model Property {
+  id                String           @id @default(cuid())
+  ownerId           String           @map("owner_id")
+  owner             User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  categoryId        String           @map("category_id")
+  category          PropertyCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  title             String
+  titleEn           String?          @map("title_en")
+  titleNe           String?          @map("title_ne")
+  slug              String           @unique
+  description       String           @db.Text
+  descriptionEn     String?          @map("description_en") @db.Text
+  descriptionNe     String?          @map("description_ne") @db.Text
+  contentLocale     String?          @map("content_locale") @db.VarChar(2)
+  translationStatus String?          @map("translation_status")
+  translationError  String?          @map("translation_error") @db.Text
+  listingType       ListingType      @map("listing_type")
+  price             Decimal          @db.Decimal(14, 2)
+  currency          String           @default("NPR") @db.VarChar(3)
+  negotiable        Boolean          @default(false)
+  provinceId        String?          @map("province_id")
+  province          Location?        @relation("PropertyProvince", fields: [provinceId], references: [id], onDelete: SetNull)
+  districtId        String?          @map("district_id")
+  district          Location?        @relation("PropertyDistrict", fields: [districtId], references: [id], onDelete: SetNull)
+  cityId            String?          @map("city_id")
+  city              Location?        @relation("PropertyCity", fields: [cityId], references: [id], onDelete: SetNull)
+  areaName          String?          @map("area_name")
+  areaNameEn        String?          @map("area_name_en")
+  areaNameNe        String?          @map("area_name_ne")
+  address           String?          @db.Text
+  latitude          Float?
+  longitude         Float?
+  exactLocation     Boolean          @default(false) @map("exact_location")
+  bedrooms          Int?
+  bathrooms         Int?
+  kitchens          Int?
+  floorNumber       Int?             @map("floor_number")
+  totalFloors       Int?             @map("total_floors")
+  parking           Boolean          @default(false)
+  furnished         FurnishedStatus  @default(NOT_APPLICABLE)
+  size              String?
+  availableFrom     DateTime?        @map("available_from")
+  ownerName         String           @map("owner_name")
+  contactPhone      String           @map("contact_phone")
+  whatsapp          String?
+  contactPreference String?          @map("contact_preference")
+  status            ListingStatus    @default(DRAFT)
+  rejectionReason   String?          @db.Text @map("rejection_reason")
+  adminNote         String?          @db.Text @map("admin_note")
+  isFeatured        Boolean          @default(false) @map("is_featured")
+  viewCount         Int              @default(0) @map("view_count")
+  submittedAt       DateTime?        @map("submitted_at")
+  approvedAt        DateTime?        @map("approved_at")
+  expiresAt         DateTime?        @map("expires_at")
+  durationDays      Int?             @map("duration_days")
+  createdAt         DateTime         @default(now()) @map("created_at")
+  updatedAt         DateTime         @updatedAt @map("updated_at")
+  deletedAt         DateTime?        @map("deleted_at")
+
+  images    PropertyImage[]
+  favorites PropertyFavorite[]
+  inquiries PropertyInquiry[]
+  renewals  PropertyRenewal[]
+  seo       PropertySeo?
+
+  @@index([status, listingType])
+  @@index([status, expiresAt])
+  @@index([ownerId])
+  @@index([categoryId])
+  @@index([cityId])
+  @@index([price])
+  @@index([createdAt])
+  @@index([isFeatured])
+  @@map("properties")
+}
+
+model PropertyImage {
+  id         String   @id @default(cuid())
+  propertyId String   @map("property_id")
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  url        String
+  isCover    Boolean  @default(false) @map("is_cover")
+  isVideo    Boolean  @default(false) @map("is_video")
+  sortOrder  Int      @default(0) @map("sort_order")
+
+  @@index([propertyId])
+  @@map("property_images")
+}
+
+model PropertyFavorite {
+  userId     String   @map("user_id")
+  propertyId String   @map("property_id")
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  property   Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@id([userId, propertyId])
+  @@map("property_favorites")
+}
+
+model PropertyInquiry {
+  id               String           @id @default(cuid())
+  propertyId       String           @map("property_id")
+  property         Property         @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  userId           String           @map("user_id")
+  user             User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  message          String           @db.Text
+  reference        String           @unique
+  status           InquiryStatus    @default(NEW)
+  preferredContact InquiryContact   @default(MESSAGES) @map("preferred_contact")
+  flagged          Boolean          @default(false)
+  closedAt         DateTime?        @map("closed_at")
+  createdAt        DateTime         @default(now()) @map("created_at")
+  updatedAt        DateTime         @updatedAt @map("updated_at")
+  messages         InquiryMessage[]
+
+  @@index([propertyId])
+  @@index([userId])
+  @@index([status])
+  @@index([updatedAt])
+  @@map("property_inquiries")
+}
+
+model InquiryMessage {
+  id        String          @id @default(cuid())
+  inquiryId String          @map("inquiry_id")
+  inquiry   PropertyInquiry @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  senderId  String          @map("sender_id")
+  sender    User            @relation(fields: [senderId], references: [id], onDelete: Restrict)
+  body      String          @db.Text
+  readAt    DateTime?       @map("read_at")
+  createdAt DateTime        @default(now()) @map("created_at")
+
+  @@index([inquiryId, createdAt])
+  @@map("inquiry_messages")
+}
+
+enum InquiryStatus {
+  NEW
+  IN_PROGRESS
+  RESPONDED
+  CLOSED
+}
+
+enum DeliveryStatus {
+  QUEUED
+  PROCESSING
+  ACCEPTED
+  DELIVERED
+  FAILED
+  CANCELLED
+}
+
+enum InquiryContact {
+  MESSAGES
+  PHONE
+  EMAIL
+  WHATSAPP
+}
+
+model PropertySeo {
+  propertyId    String   @id @map("property_id")
+  property      Property @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  titleEn       String?  @map("title_en")
+  titleNe       String?  @map("title_ne")
+  descriptionEn String?  @map("description_en") @db.Text
+  descriptionNe String?  @map("description_ne") @db.Text
+  canonical     String?
+  noindex       Boolean  @default(false)
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("property_seo")
+}
+
+model SeoSetting {
+  kind      String   @id
+  config    String   @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("seo_settings")
+}
+
+model RateBucket {
+  key         String   @id @db.VarChar(191)
+  windowStart DateTime @map("window_start")
+  count       Int      @default(0)
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([updatedAt])
+  @@map("rate_buckets")
+}
+
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @map("token_hash") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at")
+  usedAt    DateTime? @map("used_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_resets")
+}
+
+model PropertyRenewal {
+  id                String    @id @default(cuid())
+  propertyId        String    @map("property_id")
+  property          Property  @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  actorId           String    @map("actor_id")
+  durationDays      Int       @map("duration_days")
+  previousExpiresAt DateTime? @map("previous_expires_at")
+  expiresAt         DateTime? @map("expires_at")
+  outcome           String
+  createdAt         DateTime  @default(now()) @map("created_at")
+
+  @@index([propertyId, createdAt])
+  @@map("property_renewals")
+}
+
+model BusinessCategory {
+  id         String     @id @default(cuid())
+  slug       String     @unique
+  nameEn     String     @map("name_en")
+  nameNe     String     @map("name_ne")
+  sortOrder  Int        @default(0) @map("sort_order")
+  isActive   Boolean    @default(true) @map("is_active")
+  businesses Business[]
+
+  @@map("business_categories")
+}
+
+model Business {
+  id              String           @id @default(cuid())
+  ownerId         String           @map("owner_id")
+  owner           User             @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  categoryId      String           @map("category_id")
+  category        BusinessCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  name            String
+  slug            String           @unique
+  description     String           @db.Text
+  logoUrl         String?          @map("logo_url")
+  coverUrl        String?          @map("cover_url")
+  phone           String
+  whatsapp        String?
+  website         String?
+  facebook        String?
+  instagram       String?
+  address         String?          @db.Text
+  provinceId      String?          @map("province_id")
+  province        Location?        @relation("BusinessProvince", fields: [provinceId], references: [id], onDelete: SetNull)
+  districtId      String?          @map("district_id")
+  district        Location?        @relation("BusinessDistrict", fields: [districtId], references: [id], onDelete: SetNull)
+  cityId          String?          @map("city_id")
+  city            Location?        @relation("BusinessCity", fields: [cityId], references: [id], onDelete: SetNull)
+  latitude        Float?
+  longitude       Float?
+  exactLocation   Boolean          @default(false) @map("exact_location")
+  openingHours    String?          @db.Text @map("opening_hours")
+  status          ListingStatus    @default(DRAFT)
+  rejectionReason String?          @db.Text @map("rejection_reason")
+  adminNote       String?          @db.Text @map("admin_note")
+  isFeatured      Boolean          @default(false) @map("is_featured")
+  viewCount       Int              @default(0) @map("view_count")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  deletedAt       DateTime?        @map("deleted_at")
+  posts           BusinessPost[]
+
+  @@index([status])
+  @@index([ownerId])
+  @@index([categoryId])
+  @@index([cityId])
+  @@map("businesses")
+}
+
+model BusinessPost {
+  id              String           @id @default(cuid())
+  businessId      String           @map("business_id")
+  business        Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  authorId        String           @map("author_id")
+  author          User             @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  type            BusinessPostType
+  title           String
+  slug            String           @unique
+  description     String           @db.Text
+  videoUrl        String?          @map("video_url")
+  provinceId      String?          @map("province_id")
+  province        Location?        @relation("PostProvince", fields: [provinceId], references: [id], onDelete: SetNull)
+  districtId      String?          @map("district_id")
+  district        Location?        @relation("PostDistrict", fields: [districtId], references: [id], onDelete: SetNull)
+  cityId          String?          @map("city_id")
+  city            Location?        @relation("PostCity", fields: [cityId], references: [id], onDelete: SetNull)
+  address         String?          @db.Text
+  latitude        Float?
+  longitude       Float?
+  startDate       DateTime?        @map("start_date")
+  endDate         DateTime?        @map("end_date")
+  contactPhone    String?          @map("contact_phone")
+  ctaLabel        String?          @map("cta_label")
+  ctaUrl          String?          @map("cta_url")
+  status          ListingStatus    @default(DRAFT)
+  rejectionReason String?          @db.Text @map("rejection_reason")
+  adminNote       String?          @db.Text @map("admin_note")
+  viewCount       Int              @default(0) @map("view_count")
+  createdAt       DateTime         @default(now()) @map("created_at")
+  updatedAt       DateTime         @updatedAt @map("updated_at")
+  deletedAt       DateTime?        @map("deleted_at")
+  images          BusinessPostImage[]
+
+  @@index([status, type])
+  @@index([businessId])
+  @@index([endDate])
+  @@index([cityId])
+  @@map("business_posts")
+}
+
+model BusinessPostImage {
+  id        String       @id @default(cuid())
+  postId    String       @map("post_id")
+  post      BusinessPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  url       String
+  sortOrder Int          @default(0) @map("sort_order")
+
+  @@index([postId])
+  @@map("business_post_images")
+}
+
+model SponsoredContent {
+  id          String          @id @default(cuid())
+  targetType  SponsoredTarget @map("target_type")
+  targetId    String          @map("target_id")
+  placement   AdPlacement
+  priority    Int             @default(3)
+  startDate   DateTime        @map("start_date")
+  endDate     DateTime        @map("end_date")
+  isActive    Boolean         @default(true) @map("is_active")
+  impressions Int             @default(0)
+  clicks      Int             @default(0)
+  createdById String?         @map("created_by_id")
+  createdBy   User?           @relation("SponsoredCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  @@index([placement, isActive, priority])
+  @@index([targetType, targetId])
+  @@index([endDate])
+  @@map("sponsored_contents")
+}
+
+model ContentServiceRequest {
+  id                String               @id @default(cuid())
+  requestCode       String               @unique @map("request_code")
+  userId            String?              @map("user_id")
+  user              User?                @relation("RequestOwner", fields: [userId], references: [id], onDelete: SetNull)
+  businessName      String               @map("business_name")
+  contactName       String               @map("contact_name")
+  phone             String
+  whatsapp          String?
+  category          String
+  location          String
+  offering          String               @db.Text
+  videoStyle        String?              @map("video_style")
+  message           String?              @db.Text
+  preferredTime     String?              @map("preferred_time")
+  imageUrls         String?              @db.Text @map("image_urls")
+  currency          String               @default("NPR") @db.VarChar(3)
+  listedPrice       Decimal              @db.Decimal(12, 2) @map("listed_price")
+  agreedPrice       Decimal?             @db.Decimal(12, 2) @map("agreed_price")
+  status            ContentRequestStatus @default(NEW)
+  internalNotes     String?              @db.Text @map("internal_notes")
+  assignedToId      String?              @map("assigned_to_id")
+  assignedTo        User?                @relation("AssignedRequests", fields: [assignedToId], references: [id], onDelete: SetNull)
+  scheduledAt       DateTime?            @map("scheduled_at")
+  publishedVideoUrl String?              @map("published_video_url") @db.Text
+  createdAt         DateTime             @default(now()) @map("created_at")
+  updatedAt         DateTime             @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([phone])
+  @@index([userId])
+  @@map("content_service_requests")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String    @map("user_id")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  title     String
+  body      String    @db.Text
+  link      String?
+  channel     String    @default("in_app")
+  readAt      DateTime? @map("read_at")
+  dismissedAt DateTime? @map("dismissed_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+
+  @@index([userId, readAt])
+  @@index([userId, dismissedAt])
+  @@map("notifications")
+}
+
+model NotificationProviderSetting {
+  kind      String   @id
+  config    String   @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("notification_provider_settings")
+}
+
+model NotificationPreference {
+  event     String   @id
+  inApp     Boolean  @default(true) @map("in_app")
+  email     Boolean  @default(true)
+  sms       Boolean  @default(false)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("notification_preferences")
+}
+
+model NotificationTemplate {
+  id        String   @id @default(cuid())
+  event     String
+  channel   String
+  locale    String   @default("ne")
+  subject   String   @default("")
+  body      String   @db.Text
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([event, channel, locale])
+  @@map("notification_templates")
+}
+
+model NotificationJob {
+  id             String         @id @default(cuid())
+  userId         String?        @map("user_id")
+  event          String
+  channel        String
+  recipient      String
+  payload        String         @db.Text
+  status         DeliveryStatus @default(QUEUED)
+  attempts       Int            @default(0)
+  maxAttempts    Int            @default(4) @map("max_attempts")
+  nextRunAt      DateTime       @default(now()) @map("next_run_at")
+  idempotencyKey String         @unique @map("idempotency_key")
+  lastError      String?        @db.Text @map("last_error")
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+  logs           NotificationDeliveryLog[]
+
+  @@index([status, nextRunAt])
+  @@map("notification_jobs")
+}
+
+model NotificationDeliveryLog {
+  id                String         @id @default(cuid())
+  jobId             String?        @map("job_id")
+  job               NotificationJob? @relation(fields: [jobId], references: [id], onDelete: SetNull)
+  event             String
+  recipient         String
+  channel           String
+  templateName      String         @default("") @map("template_name")
+  provider          String
+  status            DeliveryStatus
+  providerMessageId String?        @map("provider_message_id")
+  error             String?        @db.Text
+  attempt           Int            @default(1)
+  createdAt         DateTime       @default(now()) @map("created_at")
+
+  @@index([status, createdAt])
+  @@index([channel, createdAt])
+  @@index([recipient])
+  @@map("notification_delivery_logs")
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String       @map("reporter_id")
+  reporter   User         @relation(fields: [reporterId], references: [id], onDelete: Restrict)
+  targetType ReportTarget @map("target_type")
+  targetId   String       @map("target_id")
+  reason     String
+  details    String?      @db.Text
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now()) @map("created_at")
+  updatedAt  DateTime     @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@index([targetType, targetId])
+  @@map("reports")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?  @map("actor_id")
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  metadata   String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("platform_settings")
+}
+
+model Translation {
+  id     String @id @default(cuid())
+  locale String
+  key    String
+  value  String @db.Text
+
+  @@unique([locale, key])
+  @@map("translations")
+}
+
+model Banner {
+  id        String   @id @default(cuid())
+  title     String
+  subtitle  String?  @db.Text
+  imageUrl  String?  @map("image_url")
+  linkUrl   String?  @map("link_url")
+  placement String   @default("home")
+  isActive  Boolean  @default(true) @map("is_active")
+  sortOrder Int      @default(0) @map("sort_order")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("banners")
+}
+
+model AnalyticsEvent {
+  id         String   @id @default(cuid())
+  type       String
+  targetType String?  @map("target_type")
+  targetId   String?  @map("target_id")
+  meta       String?  @db.Text
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@index([type, createdAt])
+  @@index([targetType, targetId])
+  @@map("analytics_events")
+}
+
+model DeviceToken {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("device_tokens")
+}
+
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum ListingType {
+  RENT
+  SALE
+}
+
+enum ListingStatus {
+  DRAFT
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+  EXPIRED
+}
+
+enum FurnishedStatus {
+  FURNISHED
+  SEMI_FURNISHED
+  UNFURNISHED
+  NOT_APPLICABLE
+}
+
+enum BusinessPostType {
+  NEW_OPENING
+  SPECIAL_OFFER
+  DISCOUNT
+  RELOCATION
+  PRODUCT_LAUNCH
+  EVENT
+  SEASONAL_OFFER
+  NEWS
+}
+
+enum SponsoredTarget {
+  PROPERTY
+  BUSINESS
+  BUSINESS_POST
+}
+
+enum AdPlacement {
+  HOMEPAGE_LISTINGS
+  SPONSORED_PROPERTIES
+  SPONSORED_BUSINESSES
+  SPONSORED_OFFERS
+  FEATURED_PROMOTIONS
+  SPONSORED_CONTENT
+}
+
+enum ContentRequestStatus {
+  NEW
+  CONTACT_PENDING
+  CONTACTED
+  DISCUSSION
+  CONFIRMED
+  PRODUCTION
+  VIDEO_READY
+  PUBLISHED
+  COMPLETED
+  CANCELLED
+}
+
+enum ReportTarget {
+  PROPERTY
+  BUSINESS
+  BUSINESS_POST
+  ADVERTISEMENT
+  USER
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}
